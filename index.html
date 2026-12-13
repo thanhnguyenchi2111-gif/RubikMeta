@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Rubik Meta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="sysbar"><button id="gear" aria-label="Cài đặt"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9" stroke-width="3" stroke-dasharray="3.53 3.53"/><circle cx="12" cy="12" r="6.5" stroke-width="3"/><circle cx="12" cy="12" r="2" stroke-width="2"/></svg></button><span class="vr"></span>
+<button id="stat" aria-label="Mạng và pin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke-width="2.4" stroke-linecap="round"><path id="w3" d="M2.5 9a14 14 0 0 1 19 0"/><path id="w2" d="M6 12.8a9 9 0 0 1 12 0"/><path id="w1" d="M9.2 16.3a4.5 4.5 0 0 1 5.6 0"/><circle id="w0" cx="12" cy="19.6" r="1.4" stroke="none"/></svg><svg viewBox="0 0 32 16" width="34" height="17"><rect x=".8" y=".8" width="27" height="14.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="29" y="5" width="2.2" height="6" rx="1" fill="currentColor"/><rect id="bf" x="2.4" y="2.4" width="0" height="11.2" rx="1.6"/><path id="bb" d="M15.5 2.5 11 9h3.5l-1 4.5L19 7h-3.5z" fill="#fff" stroke="#0a0c12" stroke-width=".5" opacity="0"/></svg></button></div>
+<div id="sp"><div class="sph"><b>Mạng &amp; Pin</b><button id="spx">✕</button></div>
+<div class="sr2"><span>📶 Mạng</span><b id="nw">--</b></div><div class="sd" id="nwd"></div>
+<div class="sr2"><span>🔋 Pin</span><b id="bp">--</b></div><div class="sd" id="bpd"></div></div>
+<div id="bgl"></div>
+<div id="gs"><div class="gbox">
+<div class="gh"><button id="gx" aria-label="Đóng">←</button><div><div class="hint">Cài đặt / <span style="color:var(--ac)">Giao diện</span></div><h2>Giao diện &amp; Hình nền</h2></div></div>
+<div class="gcur"><div id="curTh" class="th"></div><div><b>Ảnh nền đang kích hoạt</b><span class="badge">Active</span><div class="hint">Hình nền toàn trang web</div></div><button id="gReset">Khôi phục mặc định</button></div>
+<div class="hint" style="margin:16px 0 8px">Chọn từ bộ sưu tập hoặc tải lên từ máy tính</div>
+<div class="ggrid"><label class="gtile up"><input type="file" id="gFile" accept="image/*" hidden><span style="font-size:28px">☁️</span><b>Tải ảnh mới</b><small style="color:var(--mut)">Tỉ lệ 16:9 &lt; 2MB</small></label><div id="gPre" style="display:contents"></div></div>
+<div class="hint" id="gMsg" style="margin-top:12px;min-height:18px"></div>
+</div></div>
+<div id="lobby"><h1>Rubik Meta</h1><div class="hint">Chọn chế độ để bắt đầu</div>
+<div class="row"><button class="card" id="cTimer"><span class="ic">⏱️</span>TIMER<small id="lAo5">AO5 --</small></button><button class="card" id="cPrac"><span class="ic">🧩</span>CHƠI TRÊN WEB<small>Rubik 3D</small></button><button class="card" id="cLib"><span class="ic">📚</span>LUYỆN TẬP<small>F2L · OLL · PLL</small></button></div>
+<div class="credit">made by ThnhHaxe</div></div>
+<div id="tview"><div class="tbar"><button id="tBack">←</button><select id="tSize"><option value="2">2x2</option><option value="3" selected>3x3</option><option value="4">4x4</option><option value="5">5x5</option></select><button id="tIns">Inspection: OFF</button></div>
+<div class="tgrid">
+<div class="pn"><div class="ph"><b>Solves</b><button id="tReset">Reset All</button></div><div id="tList"></div></div>
+<div class="pn" id="tpanel"><div id="tScr"></div><button id="tNew">Scramble mới</button><div id="tTime">0.00</div><div class="hint" id="tHint"></div><div class="hint">Xáo cube thật theo công thức trên, đối chiếu với hình khai triển bên phải để kiểm tra xáo đúng chưa.</div></div>
+<div class="pn"><b>Statistics</b><div class="sg" id="tStats"></div><canvas id="net" width="216" height="162"></canvas></div>
+</div></div>
+<div id="pview"><div class="tbar"><button id="pBack">←</button><b style="font-size:18px">Luyện tập</b></div>
+<div class="row" id="pTabs"><button data-k="F2L">F2L (41)</button><button data-k="OLL">OLL (57)</button><button data-k="PLL">PLL (21)</button></div>
+<div id="pGrid"></div></div>
+<div id="cd"><div class="gbox"><div class="gh"><button id="cdx" aria-label="Đóng">←</button><h2 id="cdt"></h2></div><div id="cdv"></div><div class="row"><button id="cdp">▶ Phát</button><button id="cdsp">Tốc độ: Vừa</button></div><div class="sr2"><span>Công thức</span><button id="cdcp">Sao chép</button></div><div id="cda"></div><div class="hint" id="cdn" style="margin-top:8px"></div></div></div>
+<div id="game"><button id="bBack" style="align-self:flex-start">← Sảnh</button>
+<h1 id="gt">🧊 Rubik Timer</h1>
+<div id="state">Nhấn “Xáo trộn” để bắt đầu</div>
+<div id="time">0.00</div>
+<div class="stats"><span>Số bước: <b id="mv">0</b></span><span>Tốt nhất: <b id="best">--</b></span><span>Ao5: <b id="ao5">--</b></span></div>
+<div class="hint" id="hist"></div>
+<div id="cv"></div>
+<div class="row"><button class="p" id="bScr">Xáo trộn</button><button id="bRst">Đặt lại</button></div>
+<div class="hint" style="margin-bottom:-6px">Công thức xáo (WCA)</div>
+<div id="scr">—</div>
+<div class="hint">Đặt chuột vào cube rồi kéo theo hướng muốn xoay lớp đó. Kéo ra ngoài cube để xoay tự do 360° (ngang, dọc, lộn ngược). Sau khi xáo trộn có 15 giây quan sát (look); đồng hồ chạy khi bạn xoay lần đầu. Bàn phím: R L U D F B (giữ Shift để xoay ngược).</div>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="script.js"></script>
+</body></html>
