@@ -2,7 +2,8 @@ const C={R:0xd7263d,L:0xff7a1a,U:0xf4f6fa,D:0xffd21f,F:0x16a34a,B:0x2563eb},K=0x
 function rr(w,r){const s=new THREE.Shape(),h=w/2;s.moveTo(-h+r,-h);s.lineTo(h-r,-h);s.quadraticCurveTo(h,-h,h,-h+r);s.lineTo(h,h-r);s.quadraticCurveTo(h,h,h-r,h);s.lineTo(-h+r,h);s.quadraticCurveTo(-h,h,-h,h-r);s.lineTo(-h,-h+r);s.quadraticCurveTo(-h,-h,-h+r,-h);return new THREE.ShapeGeometry(s)}
 const sgeo=rr(.84,.12),bodyMat=new THREE.MeshStandardMaterial({color:K,roughness:.4,metalness:.1}),smat={};
 const sm=c=>smat[c]||(smat[c]=new THREE.MeshStandardMaterial({color:c,roughness:.32,metalness:.05}));
-let gen=0;
+let gen=0,GT='3',GN=3;
+function CAMD(){return GT==='pyra'?9.5:GT==='skewb'?10:GT==='mirror'?10.5:GN*3.4}
 const wrap=document.getElementById('cv');
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
 const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -13,7 +14,7 @@ const dl2=new THREE.DirectionalLight(0x9db4ff,.35);dl2.position.set(-6,-3,-5);sc
 function resize(){const pe=ren.domElement.parentNode,w=pe.clientWidth,h=pe.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 let camQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,-.7,0,'YXZ'));const camT=camQ.clone();
-function placeCam(){camQ.slerp(camT,.28);cam.position.set(0,0,10).applyQuaternion(camQ);cam.up.set(0,1,0).applyQuaternion(camQ);cam.lookAt(0,0,0)}
+function placeCam(){camQ.slerp(camT,.28);cam.position.set(0,0,CAMD()).applyQuaternion(camQ);cam.up.set(0,1,0).applyQuaternion(camQ);cam.lookAt(0,0,0)}
 let dragging=false,lx=0,ly=0,sx=0,sy=0,mode='orbit',hit=null,viewOnly=false;
 const ray=new THREE.Raycaster(),V=THREE.Vector3,AX=[new V(1,0,0),new V(0,1,0),new V(0,0,1)];
 wrap.addEventListener('pointerdown',e=>{
@@ -25,8 +26,8 @@ wrap.addEventListener('pointerdown',e=>{
   if(h){
     const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
     n.set(Math.round(n.x),Math.round(n.y),Math.round(n.z));
-    let o=h.object;while(o.parent!==cube)o=o.parent;
-    hit={p:h.point.clone(),n,obj:o};mode='turn';
+    let o=h.object;while(o&&o.parent!==cube)o=o.parent;
+    if(o&&o.userData.st){hit={p:h.point.clone(),n,obj:o};mode='turn'}
   }
 });
 wrap.addEventListener('pointerup',()=>{dragging=false;mode='orbit'});
@@ -42,7 +43,24 @@ wrap.addEventListener('pointermove',e=>{
   camT.premultiply(new THREE.Quaternion().setFromAxisAngle(rt,-(e.clientY-ly)*.01)).normalize();
   lx=e.clientX;ly=e.clientY;
 });
-function dragTurn(dx,dy){
+function dragTurn(dx,dy){if(GT==='pyra'||GT==='skewb')dragVec(dx,dy);else dragTurnCube(dx,dy)}
+function dragVec(dx,dy){
+  const w=wrap.clientWidth,h=wrap.clientHeight,scr=v=>{const q=v.clone().project(cam);return [q.x*w/2,-q.y*h/2]},p0=scr(hit.p);
+  const cd=hit.obj.userData.dir.clone().applyQuaternion(hit.obj.quaternion),isTip=hit.obj.userData.type==='t';
+  const L=GT==='skewb'?SKW:PYR_U;let best=null;
+  L.forEach((vec,i)=>{
+    let sig=1;
+    if(GT==='skewb')sig=cd.dot(vec)>0?1:-1;
+    else if(cd.dot(vec)<=(isTip?PY.t1:PY.t2))return;
+    for(const s of [1,-1]){
+      const om=vec.clone().multiplyScalar(sig*s),p1=scr(hit.p.clone().add(new V().crossVectors(om,hit.p).multiplyScalar(.15)));
+      const vx=p1[0]-p0[0],vy=p1[1]-p0[1],sc=(vx*dx+vy*dy)/(Math.hypot(vx,vy)||1);
+      if(!best||sc>best.sc)best={sc,i,s,sig};
+    }
+  });
+  if(best)turnVec(best.i,best.s,isTip,best.sig);
+}
+function dragTurnCube(dx,dy){
   const w=wrap.clientWidth,h=wrap.clientHeight;
   const scr=v=>{const q=v.clone().project(cam);return [q.x*w/2,-q.y*h/2]};
   const p0=scr(hit.p);let best=null;
@@ -55,24 +73,97 @@ function dragTurn(dx,dy){
   const r=new V().crossVectors(hit.n,best.a);
   const ax=Math.abs(r.x)>.5?'x':Math.abs(r.y)>.5?'y':'z';
   const sign=(best.s>0?1:-1)*(r[ax]>0?1:-1);
-  userTurn(ax,Math.round(hit.obj.position[ax]),sign);
+  userTurn(ax,Math.round(hit.obj.position[ax]*2)/2,sign);
 }
 
 const cube=new THREE.Group();scene.add(cube);
 let cubies=[];
 const D6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a=>new THREE.Vector3(...a));
+const AXV={x:new V(1,0,0),y:new V(0,1,0),z:new V(0,0,1)},r2=v=>Math.round(v*2)/2;
+const SKW=[[1,1,1],[1,-1,1],[-1,-1,1],[1,1,-1]].map(a=>new V(...a).normalize());
+const PYK=1.2,PYQ=new THREE.Quaternion().setFromUnitVectors(new V(1,1,1).normalize(),new V(0,1,0));
+const PYV=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(a=>new V(...a).applyQuaternion(PYQ).multiplyScalar(PYK));
+const PYR_U=PYV.map(v=>v.clone().normalize());
+const PY={};{const pv=PYV[0].length(),H=pv*4/3;PY.t1=pv-H/3;PY.t2=pv-2*H/3}
+const MT=[.62,1,1.38],PYC=[C.F,C.R,C.B,C.D];
+const bodyMat2=bodyMat.clone();bodyMat2.side=THREE.DoubleSide;
+const mmat={},mm=c=>mmat[c]||(mmat[c]=new THREE.MeshStandardMaterial({color:c,roughness:.2,metalness:.45}));
+const rrc={},sgeoFor=z=>{const k=z.toFixed(2);return rrc[k]||(rrc[k]=rr(z,z*.14))};
+function mkPiece(type){const g=new THREE.Group();g.userData={st:[],cents:[],type};return g}
+function finPiece(g){const c=new V();g.userData.cents.forEach(p=>c.add(p));g.userData.dir=c.multiplyScalar(1/g.userData.cents.length);cube.add(g);cubies.push(g)}
+function addPoly(g,pts,n,col,off,k){
+  const c=new V();pts.forEach(p=>c.add(p));c.multiplyScalar(1/pts.length);
+  const P=pts.map(p=>p.clone().sub(c).multiplyScalar(k).add(c).addScaledVector(n,off));
+  if(new V().crossVectors(P[1].clone().sub(P[0]),P[2].clone().sub(P[0])).dot(n)<0)P.reverse();
+  const pos=[];for(let i=1;i<P.length-1;i++)pos.push(P[0].x,P[0].y,P[0].z,P[i].x,P[i].y,P[i].z,P[i+1].x,P[i+1].y,P[i+1].z);
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();
+  g.add(new THREE.Mesh(ge,sm(col)));g.userData.st.push({n:n.clone(),col});g.userData.cents.push(c);
+}
+function mkTetra(p,sc){const q=p.map(v=>v.clone().multiplyScalar(sc)),pos=[];
+  [[0,1,2],[0,1,3],[0,2,3],[1,2,3]].forEach(f=>f.forEach(i=>pos.push(q[i].x,q[i].y,q[i].z)));
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.computeVertexNormals();return new THREE.Mesh(ge,bodyMat2)}
+function pyBody(i,tip){const f=tip?1/3:2/3,A=PYV[i],pts=[A.clone()];PYV.forEach((B,j)=>{if(j!==i)pts.push(A.clone().add(B.clone().sub(A).multiplyScalar(f)))});return mkTetra(pts,.99)}
+function buildPyra(){
+  cube.add(mkTetra(PYV,.985));
+  const P={},get=(key,t)=>P[key]||(P[key]=mkPiece(t));
+  for(let f=0;f<4;f++){
+    const vi=[0,1,2,3].filter(x=>x!==f),n=PYR_U[f].clone().negate(),col=PYC[f];
+    const pt=(a,b,c)=>PYV[vi[0]].clone().multiplyScalar(a).addScaledVector(PYV[vi[1]],b).addScaledVector(PYV[vi[2]],c).multiplyScalar(1/3);
+    for(let a=0;a<=2;a++)for(let b=0;b<=2-a;b++){
+      const c=2-a-b,comp=[a,b,c],w=comp.indexOf(2);let key,t;
+      if(w>=0){key='t'+vi[w];t='t'}else{const z=comp.indexOf(0),e=vi.filter((_,k)=>k!==z);key='e'+e[0]+e[1];t='e'}
+      addPoly(get(key,t),[pt(a+1,b,c),pt(a,b+1,c),pt(a,b,c+1)],n,col,.006,.86);
+    }
+    for(let a=0;a<=1;a++)for(let b=0;b<=1-a;b++){
+      const c=1-a-b,w=[a,b,c].indexOf(1);
+      addPoly(get('a'+vi[w],'a'),[pt(a,b+1,c+1),pt(a+1,b,c+1),pt(a+1,b+1,c)],n,col,.006,.86);
+    }
+  }
+  Object.values(P).forEach(finPiece);
+}
+function buildSkewb(){
+  const K=1.5,A=[new V(1,0,0),new V(0,1,0),new V(0,0,1)],FC=[C.R,C.L,C.U,C.D,C.F,C.B],corners={};
+  [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]].forEach(([ai,sg],fi)=>{
+    const n=A[ai].clone().multiplyScalar(sg),a=A[(ai+1)%3],b=A[(ai+2)%3],col=FC[fi],O=n.clone().multiplyScalar(K);
+    const cen=mkPiece('c');
+    addPoly(cen,[O.clone().addScaledVector(a,K),O.clone().addScaledVector(b,K),O.clone().addScaledVector(a,-K),O.clone().addScaledVector(b,-K)],n,col,.006,.9);
+    finPiece(cen);
+    [1,-1].forEach(sa=>[1,-1].forEach(sb=>{
+      const v=n.clone().addScaledVector(a,sa).addScaledVector(b,sb),key=v.x+','+v.y+','+v.z;
+      let cp=corners[key];
+      if(!cp){cp=corners[key]=mkPiece('k');const bd=new THREE.Mesh(new THREE.BoxGeometry(K*.98,K*.98,K*.98),bodyMat);bd.position.copy(v).multiplyScalar(K/2);cp.add(bd)}
+      addPoly(cp,[v.clone().multiplyScalar(K),O.clone().addScaledVector(a,sa*K),O.clone().addScaledVector(b,sb*K)],n,col,.006,.86);
+    }));
+  });
+  Object.values(corners).forEach(finPiece);
+}
+function buildCube(){
+  const N=GN,h=(N-1)/2,M=GT==='mirror';
+  if(M){cube.position.set(-.38,-.38,-.38);cube.add(new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),bodyMat))}
+  else cube.add(new THREE.Mesh(new THREE.BoxGeometry(N-.2,N-.2,N-.2),bodyMat));
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
+    if(i&&j&&k&&i<N-1&&j<N-1&&k<N-1)continue;
+    const g=[i-h,j-h,k-h],m=new THREE.Group(),dm=[1,1,1],of=[0,0,0];m.userData.st=[];
+    if(M)for(let a=0;a<3;a++){const c=g[a],lo=c<0?-.5-MT[0]:(c>0?.5:-.5),hi=c<0?-.5:(c>0?.5+MT[2]:.5);dm[a]=hi-lo;of[a]=(lo+hi)/2-c}
+    const bm=new THREE.Mesh(M?new THREE.BoxGeometry(dm[0]*.98,dm[1]*.98,dm[2]*.98):geo,bodyMat);bm.position.set(of[0],of[1],of[2]);m.add(bm);
+    const type=g.filter(c=>Math.abs(c)===h).length;
+    for(let a=0;a<3;a++){
+      if(Math.abs(g[a])!==h)continue;
+      const sg=Math.sign(g[a]),n=new V(0,0,0);n.setComponent(a,sg);
+      const col=M?(type===3?0xe8c067:type===2?0xd6dbe8:0xaab4d0):[[C.R,C.L],[C.U,C.D],[C.F,C.B]][a][sg>0?0:1];
+      const z=Math.min(...dm.filter((_,t)=>t!==a))*.84,sMesh=new THREE.Mesh(M?sgeoFor(z):sgeo,M?mm(col):sm(col));
+      sMesh.position.set(of[0],of[1],of[2]);sMesh.position.addScaledVector(n,dm[a]*.98/2+.001);
+      sMesh.quaternion.setFromUnitVectors(new V(0,0,1),n);m.add(sMesh);m.userData.st.push({n,col});
+    }
+    m.userData.home=new V(g[0],g[1],g[2]);m.userData.dims=new V(dm[0],dm[1],dm[2]);
+    m.position.set(g[0],g[1],g[2]);cube.add(m);cubies.push(m);
+  }
+}
 function build(){
   gen++;cubies.forEach(c=>cube.remove(c));cubies=[];
-  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
-    const m=new THREE.Group();m.userData.st=[];m.add(new THREE.Mesh(geo,bodyMat));
-    [[1,0,0,C.R],[-1,0,0,C.L],[0,1,0,C.U],[0,-1,0,C.D],[0,0,1,C.F],[0,0,-1,C.B]].forEach(([a,b,d,col])=>{
-      if(!((a&&x===a)||(b&&y===b)||(d&&z===d)))return;
-      const n=new THREE.Vector3(a,b,d),s=new THREE.Mesh(sgeo,sm(col));
-      s.position.copy(n).multiplyScalar(.4905);s.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);
-      m.add(s);m.userData.st.push({n,col});
-    });
-    m.position.set(x,y,z);cube.add(m);cubies.push(m);
-  }
+  while(cube.children.length)cube.remove(cube.children[0]);
+  cube.position.set(0,0,0);
+  if(GT==='pyra')buildPyra();else if(GT==='skewb')buildSkewb();else buildCube();
 }
 build();
 
@@ -83,27 +174,35 @@ function push(ax,layer,s,fast,cb,dur){queue.push({ax,layer,s,fast,cb,dur});run()
 function run(){
   if(busy||!queue.length)return;
   const q=queue.shift();busy=true;if(q.cb)q.cb();
-  const ax=q.ax,layer=q.layer,g=gen;
-  const ang=q.s*Math.PI/2;
-  const sel=cubies.filter(c=>[].concat(layer).includes(Math.round(c.position[ax])));
-  const piv=new THREE.Object3D();cube.add(piv);sel.forEach(c=>piv.attach(c));
-  const t0=performance.now(),dur=q.dur||(q.fast?55:150);
+  const g=gen;let sel,axV,ang;
+  if(q.vec){axV=q.vec;ang=q.ang;sel=cubies.filter(q.sel)}
+  else{axV=AXV[q.ax];ang=q.s*Math.PI/2;const L=[].concat(q.layer);sel=cubies.filter(c=>L.some(l=>Math.abs(c.position[q.ax]-l)<.01))}
+  const piv=new THREE.Object3D();cube.add(piv);if(q.body)piv.add(q.body);sel.forEach(c=>piv.attach(c));
+  const t0=performance.now(),dur=q.dur||(q.fast?55:(q.vec?260:150));
   (function step(t){
-    const k=Math.min(1,(t-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;piv.rotation[ax]=ang*e;
+    const k=Math.min(1,(t-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;piv.quaternion.setFromAxisAngle(axV,ang*e);
     if(k<1){requestAnimationFrame(step);return}
     if(g!==gen){cube.remove(piv);busy=false;run();return}
-    sel.forEach(c=>{cube.attach(c);c.position.set(Math.round(c.position.x),Math.round(c.position.y),Math.round(c.position.z))});
+    sel.forEach(c=>{cube.attach(c);if(q.vec)c.position.set(0,0,0);else c.position.set(r2(c.position.x),r2(c.position.y),r2(c.position.z))});
     cube.remove(piv);busy=false;
     if(st==='solve'&&isSolved())finish();
     run();
   })(performance.now());
 }
+function pv(i,sig,s,tip,fast){
+  const vec=(GT==='skewb'?SKW:PYR_U)[i],dirOf=c=>c.userData.dir.clone().applyQuaternion(c.quaternion);
+  const sel=GT==='skewb'?(c=>sig*dirOf(c).dot(vec)>0):(c=>dirOf(c).dot(vec)>(tip?PY.t1:PY.t2));
+  queue.push({vec:vec.clone().multiplyScalar(sig),ang:s*2*Math.PI/3,sel,body:GT==='pyra'?pyBody(i,tip):null,fast,dur:fast?45:undefined});run();
+}
 function isSolved(){
+  if(GT==='mirror')return cubies.every(c=>{const h=c.userData.home,D=c.userData.dims;
+    if(Math.abs(c.position.x-h.x)>.01||Math.abs(c.position.y-h.y)>.01||Math.abs(c.position.z-h.z)>.01)return false;
+    const d=D.clone().applyQuaternion(c.quaternion);return Math.abs(Math.abs(d.x)-D.x)<.01&&Math.abs(Math.abs(d.y)-D.y)<.01&&Math.abs(Math.abs(d.z)-D.z)<.01});
   const map={};
   for(const c of cubies)for(const s of c.userData.st){
     const col=s.col;
     const n=s.n.clone().applyQuaternion(c.quaternion);
-    const key=[n.x,n.y,n.z].map(v=>Math.round(v)).join();
+    const key=[n.x,n.y,n.z].map(v=>Math.round(v*10)).join();
     if(map[key]===undefined)map[key]=col;else if(map[key]!==col)return false;
   }
   return true;
@@ -115,7 +214,7 @@ let st='idle',moves=0,tStart=0,insEnd=0,finalMs=0,best=null,solves=[];
 try{solves=JSON.parse(localStorage.getItem('rubikSolves')||'[]')}catch(e){}
 const fmt=ms=>{const s=ms/1000;return s>=60?Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0'):s.toFixed(2)};
 function showBest(){
-  const m=solves.map(s=>s.t);
+  const m=solves.filter(x=>(x.p||'3')===GT).map(x=>x.t);
   best=m.length?Math.min(...m):null;
   $('best').textContent=best?fmt(best):'--';
   let a=null;
@@ -129,28 +228,42 @@ function scramble(){
   if(st==='scrambling')return;
   queue=[];build();moves=0;$('mv').textContent=0;
   setState('scrambling','Đang xáo trộn...');$('time').className='';$('time').textContent='...';
-  const f='RLUDFB',axOf={R:0,L:0,U:1,D:1,F:2,B:2},seq=[];
-  while(seq.length<20){
-    const m=f[Math.floor(Math.random()*6)],n=seq.length;
-    if(n&&seq[n-1][0]===m)continue;
-    if(n>1&&axOf[seq[n-1][0]]===axOf[m]&&axOf[seq[n-2][0]]===axOf[m])continue;
-    seq.push(m+['',"'",'2'][Math.floor(Math.random()*3)]);
-  }
-  $('scr').textContent=seq.join(' ');
-  seq.forEach(m=>{const [ax,l,dr]=DEF[m[0]],s=m.includes("'")?-dr:dr;for(let i=0;i<(m[1]==='2'?2:1);i++)push(ax,l,s,true)});
+  const {T,A}=genScr();$('scr').textContent=T.join(' ');A.forEach(f=>f(true));
   const w=setInterval(()=>{if(!busy&&!queue.length){clearInterval(w);if(practice){setState('idle','Xoay tự do — thử giải nhé');return}insEnd=performance.now()+15000;setState('inspect','Quan sát (look) — xoay lần đầu để bắt đầu bấm giờ');$('time').className='ins'}},50);
 }
-function userMove(m){const [ax,l,dr]=DEF[m[0]];userTurn(ax,l,m.includes("'")?-dr:dr)}
-function userTurn(ax,l,s){
-  if(st==='scrambling')return;
-  if(st==='done'||st==='idle'){push(ax,l,s,false);return}
-  if(st==='inspect'){tStart=performance.now();setState('solve','Đang giải...');$('time').className=''}
-  moves++;$('mv').textContent=moves;push(ax,l,s,false);
+function genScr(){
+  const T=[],A=[];
+  if(GT==='skewb'||GT==='pyra'){
+    const nm=['U','R','L','B'],n=GT==='skewb'?8:11;let last=-1;
+    for(let k=0;k<n;k++){let i;do{i=Math.floor(Math.random()*4)}while(i===last);last=i;const pr=Math.random()<.5;T.push(nm[i]+(pr?"'":''));A.push(f=>pv(i,1,pr?1:-1,false,f))}
+    if(GT==='pyra')for(let i=0;i<4;i++){const r=Math.floor(Math.random()*3);if(r){const pr=r===2;T.push(nm[i].toLowerCase()+(pr?"'":''));A.push(f=>pv(i,1,pr?1:-1,true,f))}}
+    return {T,A};
+  }
+  const N=GN,h=(N-1)/2,len=[0,0,10,20,40,60,80,100][N],faces=N===2?'RUF':'RLUDFB',mx=Math.floor(N/2);let last='';
+  for(let k=0;k<len;k++){
+    let f;do{f=faces[Math.floor(Math.random()*faces.length)]}while(f===last);last=f;
+    let d=1,w=false;const r=Math.random();
+    if(N>3&&r>.45){d=2+Math.floor(Math.random()*(mx-1));w=r<.75}
+    const suf=['',"'",'2'][Math.floor(Math.random()*3)],[ax,side,dr]=DEF[f];
+    const Ls=w?Array.from({length:d},(_,i)=>side*(h-i)):[side*(h-(d-1))],s=suf==="'"?-dr:dr,times=suf==='2'?2:1;
+    T.push((w?(d>2?d:''):(d>1?d:''))+f+(w?'w':'')+suf);
+    A.push(fast=>{for(let t=0;t<times;t++)push(ax,Ls,s,fast,null,N>=5?1:(N===4?25:undefined))});
+  }
+  return {T,A};
 }
+function userMove(m){const [ax,l,dr]=DEF[m[0]];userTurn(ax,l*((GN-1)/2),m.includes("'")?-dr:dr)}
+function turnVec(i,s,tip,sig){if(userGate())pv(i,sig,s,tip,false)}
+function userGate(){
+  if(st==='scrambling')return false;
+  if(st==='done'||st==='idle')return true;
+  if(st==='inspect'){tStart=performance.now();setState('solve','Đang giải...');$('time').className=''}
+  moves++;$('mv').textContent=moves;return true;
+}
+function userTurn(ax,l,s){if(userGate())push(ax,l,s,false)}
 function finish(){
   finalMs=performance.now()-tStart;setState('done','🎉 Hoàn thành! '+moves+' bước');
   $('time').textContent=fmt(finalMs);$('time').className='done';
-  solves.push({t:finalMs});solves=solves.slice(-300);try{localStorage.setItem('rubikSolves',JSON.stringify(solves))}catch(e){}showBest();
+  solves.push({t:finalMs,p:GT});solves=solves.slice(-300);try{localStorage.setItem('rubikSolves',JSON.stringify(solves))}catch(e){}showBest();
 }
 function tick(){
   requestAnimationFrame(tick);if($('game').style.display==='flex'||demoOn){placeCam();ren.render(scene,cam)}
@@ -163,18 +276,24 @@ function tick(){
 }
 $('bScr').onclick=scramble;
 $('bRst').onclick=()=>{queue=[];build();moves=0;$('mv').textContent=0;setState('idle','Đã đặt lại');$('time').className='';$('time').textContent='0.00'};
-addEventListener('keydown',e=>{const k=e.key.toUpperCase();if($('game').style.display==='flex'&&DEF[k]&&!e.ctrlKey&&!e.metaKey){userMove(k+(e.shiftKey?"'":''))}});
+addEventListener('keydown',e=>{const k=e.key.toUpperCase();if($('game').style.display==='flex'&&GT!=='pyra'&&GT!=='skewb'&&DEF[k]&&!e.ctrlKey&&!e.metaKey){userMove(k+(e.shiftKey?"'":''))}});
 wrap.addEventListener('contextmenu',e=>e.preventDefault());
 let practice=false;
 function enter(p){
   practice=p;$('lobby').style.display='none';$('game').style.display='flex';
   ['time','hist'].forEach(i=>$(i).style.display=p?'none':'');
   document.querySelector('.stats').style.display=p?'none':'';
-  $('gt').textContent=p?'🧩 Luyện tập':'🧊 Rubik Timer';
-  $('bRst').onclick();resize();
+  $('gt').textContent='🧊 '+(PNAME[GT]||'Rubik');
+  $('bRst').onclick();showBest();resize();
 }
 $('cTimer').onclick=enterT;
-$('cPrac').onclick=()=>enter(false);
+const PUZ=[['2','2x2','🧊'],['3','3x3','🧊'],['4','4x4','🧊'],['5','5x5','🧊'],['6','6x6','🧊'],['7','7x7','🧊'],['pyra','Pyraminx','🔺'],['skewb','Skewb','💠'],['mirror','Mirror','🪞']],PNAME={};
+PUZ.forEach(p=>PNAME[p[0]]=p[1]);
+PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+ic+'</span>'+n;
+  b.onclick=()=>{GT=k;GN=/^\d$/.test(k)?+k:3;$('pick').style.display='none';enter(false)};$('pickGrid').appendChild(b)});
+$('cPrac').onclick=()=>{$('lobby').style.display='none';$('pick').style.display='flex'};
+$('pkBack').onclick=()=>{$('pick').style.display='none';$('lobby').style.display='flex'};
+$('bPick').onclick=()=>{queue=[];$('game').style.display='none';$('pick').style.display='flex'};
 $('bBack').onclick=()=>{queue=[];$('game').style.display='none';$('lobby').style.display='flex';updLobby()};
 
 /* ---- Timer mode (cube thật) ---- */
@@ -403,7 +522,7 @@ function playDemo(){
   playTok=setInterval(()=>{if(!busy&&!queue.length){clearInterval(playTok);playTok=null;setTimeout(()=>{if(demoOn)go()},400)}},30);
 }
 function openDemo(k){
-  demoOn=true;swapUD(true);oldCamT=camT.clone();
+  GT='3';GN=3;demoOn=true;swapUD(true);oldCamT=camT.clone();
   camT.setFromEuler(k==='F2L'?new THREE.Euler(-.5,.7,0,'YXZ'):new THREE.Euler(-.85,.5,0,'YXZ'));camQ.copy(camT);
   $('cdv').appendChild(ren.domElement);resize();setupDemo();
 }
