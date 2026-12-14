@@ -2,7 +2,8 @@ const C={R:0xd7263d,L:0xff7a1a,U:0xf4f6fa,D:0xffd21f,F:0x16a34a,B:0x2563eb},K=0x
 function rr(w,r){const s=new THREE.Shape(),h=w/2;s.moveTo(-h+r,-h);s.lineTo(h-r,-h);s.quadraticCurveTo(h,-h,h,-h+r);s.lineTo(h,h-r);s.quadraticCurveTo(h,h,h-r,h);s.lineTo(-h+r,h);s.quadraticCurveTo(-h,h,-h,h-r);s.lineTo(-h,-h+r);s.quadraticCurveTo(-h,-h,-h+r,-h);return new THREE.ShapeGeometry(s)}
 const sgeo=rr(.84,.12),bodyMat=new THREE.MeshStandardMaterial({color:K,roughness:.4,metalness:.1}),smat={};
 const sm=c=>smat[c]||(smat[c]=new THREE.MeshStandardMaterial({color:c,roughness:.32,metalness:.05}));
-let gen=0,GT='3',GN=3;
+let gen=0,GT='3',GN=3,GM='solo',BD=1;
+const BOTS=[['Dễ',1100],['Vừa',650],['Khó',380],['Siêu',230]],bot={on:false,ready:false,done:false,t0:0,cum:[],toks:[],tot:0};
 function CAMD(){return GT==='pyra'?9.5:GT==='skewb'?10:GT==='mirror'?10.5:GN*3.4}
 const wrap=document.getElementById('cv');
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
@@ -229,7 +230,7 @@ function scramble(){
   queue=[];build();moves=0;$('mv').textContent=0;
   setState('scrambling','Đang xáo trộn...');$('time').className='';$('time').textContent='...';
   const {T,A}=genScr();$('scr').textContent=T.join(' ');A.forEach(f=>f(true));
-  const w=setInterval(()=>{if(!busy&&!queue.length){clearInterval(w);if(practice){setState('idle','Xoay tự do — thử giải nhé');return}insEnd=performance.now()+15000;setState('inspect','Quan sát (look) — xoay lần đầu để bắt đầu bấm giờ');$('time').className='ins'}},50);
+  const w=setInterval(()=>{if(!busy&&!queue.length){clearInterval(w);if(practice){setState('idle','Xoay tự do — thử giải nhé');return}if(GM==='bot')botPrep(T);insEnd=performance.now()+15000;setState('inspect','Quan sát (look) — xoay lần đầu để bắt đầu bấm giờ');$('time').className='ins'}},50);
 }
 function genScr(){
   const T=[],A=[];
@@ -256,26 +257,26 @@ function turnVec(i,s,tip,sig){if(userGate())pv(i,sig,s,tip,false)}
 function userGate(){
   if(st==='scrambling')return false;
   if(st==='done'||st==='idle')return true;
-  if(st==='inspect'){tStart=performance.now();setState('solve','Đang giải...');$('time').className=''}
+  if(st==='inspect'){tStart=performance.now();setState('solve','Đang giải...');$('time').className='';startBot()}
   moves++;$('mv').textContent=moves;return true;
 }
 function userTurn(ax,l,s){if(userGate())push(ax,l,s,false)}
 function finish(){
   finalMs=performance.now()-tStart;setState('done','🎉 Hoàn thành! '+moves+' bước');
-  $('time').textContent=fmt(finalMs);$('time').className='done';
+  $('time').textContent=fmt(finalMs);$('time').className='done';botResult();
   solves.push({t:finalMs,p:GT});solves=solves.slice(-300);try{localStorage.setItem('rubikSolves',JSON.stringify(solves))}catch(e){}showBest();
 }
 function tick(){
-  requestAnimationFrame(tick);if($('game').style.display==='flex'||demoOn){placeCam();ren.render(scene,cam)}
+  requestAnimationFrame(tick);botTick(performance.now());if($('game').style.display==='flex'||demoOn){placeCam();ren.render(scene,cam)}
   const now=performance.now();
   if(st==='inspect'){
     const left=insEnd-now;
-    if(left<=0){tStart=now;setState('solve','Hết giờ quan sát — đang giải...');$('time').className=''}
+    if(left<=0){tStart=now;setState('solve','Hết giờ quan sát — đang giải...');$('time').className='';startBot()}
     else $('time').textContent=Math.ceil(left/1000);
   }else if(st==='solve')$('time').textContent=fmt(now-tStart);
 }
 $('bScr').onclick=scramble;
-$('bRst').onclick=()=>{queue=[];build();moves=0;$('mv').textContent=0;setState('idle','Đã đặt lại');$('time').className='';$('time').textContent='0.00'};
+$('bRst').onclick=()=>{bot.on=false;bot.ready=false;$('botp').style.display='none';queue=[];build();moves=0;$('mv').textContent=0;setState('idle','Đã đặt lại');$('time').className='';$('time').textContent='0.00'};
 addEventListener('keydown',e=>{const k=e.key.toUpperCase();if($('game').style.display==='flex'&&GT!=='pyra'&&GT!=='skewb'&&DEF[k]&&!e.ctrlKey&&!e.metaKey){userMove(k+(e.shiftKey?"'":''))}});
 wrap.addEventListener('contextmenu',e=>e.preventDefault());
 let practice=false;
@@ -283,15 +284,43 @@ function enter(p){
   practice=p;$('lobby').style.display='none';$('game').style.display='flex';
   ['time','hist'].forEach(i=>$(i).style.display=p?'none':'');
   document.querySelector('.stats').style.display=p?'none':'';
-  $('gt').textContent='🧊 '+(PNAME[GT]||'Rubik');
+  bot.on=false;bot.ready=false;$('botp').style.display='none';$('gt').textContent='🧊 '+(PNAME[GT]||'Rubik')+(GM==='bot'?' · Solo với bot':'');
   $('bRst').onclick();showBest();resize();
 }
 $('cTimer').onclick=enterT;
 const PUZ=[['2','2x2','🧊'],['3','3x3','🧊'],['4','4x4','🧊'],['5','5x5','🧊'],['6','6x6','🧊'],['7','7x7','🧊'],['pyra','Pyraminx','🔺'],['skewb','Skewb','💠'],['mirror','Mirror','🪞']],PNAME={};
 PUZ.forEach(p=>PNAME[p[0]]=p[1]);
 PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+ic+'</span>'+n;
-  b.onclick=()=>{GT=k;GN=/^\d$/.test(k)?+k:3;$('pick').style.display='none';enter(false)};$('pickGrid').appendChild(b)});
+  b.onclick=()=>{GT=k;GN=/^\d$/.test(k)?+k:3;$('mpT').textContent='Chọn chế độ — '+PNAME[k];$('pick').style.display='none';$('modep').style.display='flex'};$('pickGrid').appendChild(b)});
 $('cPrac').onclick=()=>{$('lobby').style.display='none';$('pick').style.display='flex'};
+const inv1=t=>t.endsWith("'")?t.slice(0,-1):t.endsWith('2')?t:t+"'";
+function botPrep(T){
+  const toks=T.slice().reverse().map(inv1),dt=BOTS[BD][1];let c=0;
+  bot.cum=toks.map(()=>{c+=dt*(.7+Math.random()*.6);return c});
+  bot.toks=toks;bot.tot=c+dt*2;bot.on=false;bot.done=false;bot.ready=true;
+  $('botp').style.display='flex';$('bn').textContent='🤖 Bot '+BOTS[BD][0];$('bt').textContent='0.00';$('bbar').style.width='0%';$('bmv').textContent='Bot đang quan sát cube...';
+}
+function startBot(){if(GM!=='bot'||!bot.ready)return;bot.on=true;bot.t0=performance.now();bot.ready=false}
+function botTick(now){
+  if(!bot.on)return;
+  const e=now-bot.t0;
+  if(e>=bot.tot){bot.on=false;bot.done=true;$('bt').textContent=fmt(bot.tot);$('bbar').style.width='100%';$('bmv').textContent='Bot đã giải xong!';
+    if(st==='solve')setState('solve','🤖 Bot thắng! Bạn vẫn có thể giải tiếp...');return}
+  let k=0;while(k<bot.cum.length&&bot.cum[k]<=e)k++;
+  $('bt').textContent=fmt(e);$('bbar').style.width=(100*e/bot.tot)+'%';
+  $('bmv').textContent=k<bot.toks.length?'Đang làm: '+bot.toks[k]+'  ('+k+'/'+bot.toks.length+')':'Bot đang kiểm tra lại...';
+}
+function botResult(){
+  if(GM!=='bot')return;
+  if(bot.done)setState('done','🤖 Bot thắng ('+fmt(bot.tot)+'). Bạn: '+fmt(finalMs));
+  else{const e=performance.now()-bot.t0,p=Math.min(99,Math.round(100*e/bot.tot));bot.on=false;
+    setState('done','🏆 Bạn thắng! '+fmt(finalMs)+' — bot mới được '+p+'%');$('bbar').style.width=p+'%'}
+}
+BOTS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;if(i===BD)b.classList.add('on');
+  b.onclick=()=>{BD=i;[...$('mDiff').children].forEach((x,j)=>x.classList.toggle('on',j===i))};$('mDiff').appendChild(b)});
+$('mSolo').onclick=()=>{GM='solo';$('modep').style.display='none';enter(false)};
+$('mBot').onclick=()=>{GM='bot';$('modep').style.display='none';enter(false)};
+$('mpBack').onclick=()=>{$('modep').style.display='none';$('pick').style.display='flex'};
 $('pkBack').onclick=()=>{$('pick').style.display='none';$('lobby').style.display='flex'};
 $('bPick').onclick=()=>{queue=[];$('game').style.display='none';$('pick').style.display='flex'};
 $('bBack').onclick=()=>{queue=[];$('game').style.display='none';$('lobby').style.display='flex';updLobby()};
@@ -447,7 +476,7 @@ $('gFile').onchange=e=>{
 applyBg();$('spx').onclick=()=>$('sp').style.display='none';
 addEventListener('pointerdown',e=>{if(!e.target.closest('#sp,#sysbar'))$('sp').style.display='none'});
 /* ---- Luyện tập: F2L / OLL / PLL ---- */
-const LIB={"F2L":[["F2L 1","F' U' F","...R....F..DFF.FF.R...RR.RR","Góc và cạnh ở tầng trên"],["F2L 2","F' U F","..R..R......FF.FF..FF.RR.RR","Góc và cạnh ở tầng trên"],["F2L 3","R U2 R'","F..F........FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 4","U R U R'","..RF........FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 5","R U R2 F R F'","D....F......FF.FF..R..RR.RR","Góc và cạnh ở tầng trên"],["F2L 6","R U R' F' U' F","D......R..F.FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 7","U2 F' U2 F2 R' F' R",".R....D..F..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 8","F' U F U' R U R'",".F....R..D..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 9","F2 U2 R' F R U2 F2","..R....R..F.FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 10","F U2 F2 U' F2 U' F'",".....R..F..DFF.FF.RF..RR.RR","Góc và cạnh ở tầng trên"],["F2L 11","F' U2 F U' R U R'","...F..R..D..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 12","R U2 R' U2 R U' R'","..F....F..R.FF.FF...D.RR.RR","Góc và cạnh ở tầng trên"],["F2L 13","R2 U2 F R' F' U2 R2",".....FF..R..FF.FF..R..RR.RR","Góc và cạnh ở tầng trên"],["F2L 14","U R U2 R2 F R F'",".F......D..RFF.FF.F...RR.RR","Góc và cạnh ở tầng trên"],["F2L 15","U R U R' U2 F' U' F",".R......F..DFF.FF.R...RR.RR","Góc và cạnh ở tầng trên"],["F2L 16","U' R U' R' U R U R'",".....F..R..FFF.FF.DR..RR.RR","Góc và cạnh ở tầng trên"],["F2L 17","U' F2 U' F U' F' U2 F2","..F..R......FF.FF..FD.RR.RR","Góc và cạnh ở tầng trên"],["F2L 18","U R U2 R' U' R U R'",".FD.........FF.FF...R.RR.RR","Góc và cạnh ở tầng trên"],["F2L 19","U2 F2 U2 F U F' U F2",".....R..D..RFF.FF.FF..RR.RR","Góc và cạnh ở tầng trên"],["F2L 20","U R2 U2 R' U' R U' R2","...F..D..F..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 21","U' F2 U2 R' F' R U2 F2","..D..R......FF.FF..FR.RR.RR","Góc và cạnh ở tầng trên"],["F2L 22","U R U' R' U2 F' U' F",".RR.........FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 23","U2 R2 U2 F R2 F' U2 R2","R......R..F.FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 24","U F' U F U2 R U R'","..F..F......FF.FF..RD.RR.RR","Góc và cạnh ở tầng trên"],["F2L 25","R U' R' F' U' F",".R..........FF.FFD....RRFRR","Góc trong ô, cạnh ở tầng trên"],["F2L 26","F' U F R U R'","...F........FF.FFR....RRDRR","Góc trong ô, cạnh ở tầng trên"],["F2L 27","R U2 R' F' U2 F",".......R..F.FF.FFR....RRDRR","Góc trong ô, cạnh ở tầng trên"],["F2L 28","R' F R F' R U R'",".F..........FF.FFF....RRRRR","Góc trong ô, cạnh ở tầng trên"],["F2L 29","U' R U' R2 F R F'",".......F..R.FF.FFD....RRFRR","Góc trong ô, cạnh ở tầng trên"],["F2L 30","R U R' U' F' U' F","...R........FF.FFF....RRRRR","Góc trong ô, cạnh ở tầng trên"],["F2L 31","R U' R' F' U2 F","........D..RFFRFF.F..FRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 32","R U2 R' U R U R'","..R.........FFFFF...FRRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 33","F' U' F U' R U R'","......R..D..FFRFF....FRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 34","R U R' U F' U' F","..F.........FFRFF...DFRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 35","R U' R' U2 R U' R'","..F.........FFFFF...DRRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 36","U R2 U2 R2 U' R2 U' R2","......D..F..FFFFF....RRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 37","R U F R U R' U' F' R'","............FFRFFR...FRRDRR","Cả hai nằm trong ô"],["F2L 38","R U2 R U R' U R U2 R2","............FFFFFR...RRRDRR","Cả hai nằm trong ô"],["F2L 39","R U' R U2 F R2 F' U2 R2","............FFRFFF...FRRRRR","Cả hai nằm trong ô"],["F2L 40","R2 U2 R' U' R U' R' U2 R'","............FFFFFD...RRRFRR","Cả hai nằm trong ô"],["F2L 41","R F U R U' R' F' U' R'","............FFRFFD...FRRFRR","Cả hai nằm trong ô"]],"OLL":[["OLL 1","R U2 R2 F R F' U2 R' F R F'","BLFBUFRRRLULFUBUUUUUU"],["OLL 2","r U r' U2 r U2 R' U2 R U' r'","RLLBUFBRBUUURULFUUFUU"],["OLL 3","r' R2 U R' U r U2 r' U M'","FRLBUFULBUUBRUULUFUUR"],["OLL 4","M U' r U2 r' U' R U' R' M'","RLFFUBBRUBUUUULUULRUF"],["OLL 5","r' U2 R U R' U r","RRFBUUBUUUULRFBFUUULL"],["OLL 6","r U2 R' U' R U' r'","FUUFUURRBRBFUULUUBLLU"],["OLL 7","r U R' U R U2 r'","RUFUUFULLUBLBUUFRRUUB"],["OLL 8","r' U' R U' R' U2 r","ULLUUBRUBFUUUFLRRBFUU"],["OLL 9","R U R' U' R' F R2 U R' U' F'","FURUUFBBURRUUULULLBUF"],["OLL 10","R U R' U R' F R F' R U2 R'","BBUUURRUFUULFFURLUBUL"],["OLL 11","r U R' U R' F R F' R U2 r'","BUUUURRFFUBLFUURLUBUL"],["OLL 12","F R U R' U' F' U F R U R' U' F'","LLUFUUFURFULURBUURBBU"],["OLL 13","F U R U2 R' U' R U R' F'","FFRUUUULLUUFBUULRRUBB"],["OLL 14","R' F R U R' F' R F U' F'","RFLUUUBRUBUUUUFULLFBR"],["OLL 15","l' U' l L' U' L U l' U l","UFFUUUBLLFULRUURBUURB"],["OLL 16","r U r' R U R' U' r U' r'","FFUUUURRBRUFUULULBLBU"],["OLL 17","R U R' U R' F R F' U2 R' F R F'","UBFFULFRURUULUBBUURUL"],["OLL 18","r U R' U R U2 r2 U' R U' R' U2 r","ULUBUFLRRBUBUUULUFRUF"],["OLL 19","r' R U R U R' U' M' R' F R F'","ULUFUBFRRBURLUBLUUFUU"],["OLL 20","r U R' U' M2 U R U' R' U' M'","URUBUFULULULRURFUFBUB"],["OLL 21","R U2 R' U' R U R' U' R U' R'","LURUUULURULUUFUBRFBBF"],["OLL 22","R U2 R2 U' R2 U' R2 U2 R","FULUUUBULRLURBUUFUFRB"],["OLL 23","R2 D R' U2 R D' R' U2 R'","UUUUUURUFBBRUFULLBFRL"],["OLL 24","r U R' U' r' F R F'","FUUUUURUUUBLUFFLLBBRR"],["OLL 25","F' r U R' U' r' F R","FUUUUUUUBRBLFFUULLBRR"],["OLL 26","R U2 R' U' R U' R'","FUUUUURUBRRFUFLUBBLLU"],["OLL 27","R U R' U R U2 R'","RUFUUUUULULLBFUFRRUBB"],["OLL 28","r U R' U' r' R U R U' R'","UUUUUFUBUBRBFUFLLLRUR"],["OLL 29","R U R' U' R U' R' F' U' F R U R'","RUUUUFRRUUBLUULFLBBUF"],["OLL 30","F R' F R2 U' R' U' R U R' F2","LULUUFUBUFLBRURURFUUB"],["OLL 31","R' U' F U R U' R' F' R","BUUBUULFUULLUUFRUFBRR"],["OLL 32","R U B' U' R' U R B R'","LBUFUUFUUUUBULLBURRRF"],["OLL 33","R U R' U' R' F R F'","FFUUUURRUUULUUFLLBBBR"],["OLL 34","R U R2 U' R' F R U R U' F'","RFFUUUURUBULLUFULBUBR"],["OLL 35","R U2 R2 F R F' R U2 R'","URRBUUBUULUFUFRFULULB"],["OLL 36","R' U' R U' R' U R U R B' R' B","URLUUBRUULUBULFFFBUUR"],["OLL 37","F R' F' R U R U' R'","UUFUUFBBURRLUUFBLLUUR"],["OLL 38","R U R' U R U' R' U' R' F R F'","RUUUUFURLULBLUFFBBRUU"],["OLL 39","R U R' F' U' F U R U2 R'","BBUUUUULFLUBRUUUFFRRL"],["OLL 40","R' F R U R' U' F' U R","ULBUUUFFURUULUFBBULRR"],["OLL 41","R U R' U R U2 R' F R U R' U' F'","FUFUUFURUULULURLBBRUB"],["OLL 42","R' U' R U' R' U2 R F R U R' U' F'","UFUUURBUBLURULUFBLFUR"],["OLL 43","R' U' F' U F R","UUUUULBRBLBRUUUFFLFUR"],["OLL 44","F U R U' R' F'","UULUUFUBLRRBRUFBLFUUU"],["OLL 45","F R U R' U' F'","RFUUUURRUBULFULULUBBF"],["OLL 46","R' U' R' F R F' U R","UULFULUULRBBRRFBUFUUU"],["OLL 47","F' L' U' L U L' U' L U F","LUBFUULBFULRUURBUFURU"],["OLL 48","F R U R' U' R U R' U' F'","BURUUFFBRLRULUUULUBUF"],["OLL 49","r U' r2 U r2 U r2 U' r","FULBUUBLLRFURUUUUUFRB"],["OLL 50","r' U r2 U' r2 U' r2 U r'","FLLFUUBULRUURBUUUUFRB"],["OLL 51","F U R U' R' U R U' R' F'","LFBUUULRFUURUURBLFUBU"],["OLL 52","R U R' U R U' B U' B' R'","BULLURFULUBBUFFRURUUU"],["OLL 53","r' U' R U' R' U R U' R' U2 r","BRBBUUFUFLURLFRUUUULU"],["OLL 54","r U R' U R U' R' U R U2 r'","BUBFUUFRFLBRLURUUUULU"],["OLL 55","R U2 R2 U' R U' R' U2 F R F'","FUBFURLULRLRBBFUUUUUU"],["OLL 56","r U r' U R U' R' U R U' R' r U' r'","BFBUUUFRFLURLURULUUBU"],["OLL 57","R U R' U' M' U R U' r'","UFUUUUURUBUBFUFLLLRBR"]],"PLL":[["Aa","x R' U R' D2 R U' R' D2 R2","UUDUUUUUUBBBFFFLLLLRR"],["Ab","x R2 D2 R U R' D2 R U' R","UURUUUUUUBBBFFFLLLDRR"],["E","x' R U' R' D R U R' D' R U R' D R U' R' D'","UUUUUULURBBBFFFLLDRRD"],["F","R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R","UUUUUUUUUBFRFBRLLLFRB"],["Ga","R2 U R' U R' U' R U' R2 D U' R' U R D'","UUUUUUUUUBFRFRRLBLFLB"],["Gb","R' U' R U D' R2 U R' U R U' R U' R2 D","UUUUUUUUUBLRFBRLRLFFB"],["Gc","R2 U' R U' R U R' U R2 D' U R U' R' D","UUUUUUUUUBRRFBRLFLFLB"],["Gd","R U R' U' D R2 U' R U' R' U R' U R2 D'","UUUUUUUUUBFRFLRLRLFBB"],["H","M2 U M2 U2 M2 U M2","UUUUUUUUUBFBFBFLRLRLR"],["Ja","R' U L' U2 R U' R' U2 R L","UUUUUUUUUFBBLLLRRBRFF"],["Jb","R U R' F' R U R' U' R' F R2 U' R'","UUUUUUUUURRFLFFBBBLLR"],["Na","R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'","UUUUUUUUUBBFBFFLRRLLR"],["Nb","R' U R U' R' F' U' F R U R' F R' F' R U' R","UUUUUUUUUFBBFFBRRLRLL"],["Ra","R U' R' U' R U R D R' U' R D' R' U2 R'","UUUUUUUUURBFLLFBRBLFR"],["Rb","R' U2 R U2 R' F R U R' U' R' F' R2","UUUUUUUUUFRBLFLRBBRLF"],["T","R U R' U' R' F R2 U' R' U' R U R' F'","UUUUUUUUUBBRFFRLRLFLB"],["Ua","R U' R U R U R U' R' U' R2","UUUUUUUUUBBBFRFLFLRLR"],["Ub","R2 U R U R' U' R' U' R' U R'","UUUUUUUUUBBBFLFLRLRFR"],["V","R' U R' U' y R' F' R2 U' R' U R' F R F","UUUUUUUUUBBFBRFLLRLFR"],["Y","F R U' R' U' R U R' F' R U R' U' R' F R F'","UUUUUUUUUFLBFFBRBLRRL"],["Z","M' U M2 U M2 U M' U2 M2","UUUUUUUUURFRLBLBLBFRF"]]};
+const LIB={"F2L":[["F2L 1","F' U' F","...R....F..DFF.FF.R...RR.RR","Góc và cạnh ở tầng trên"],["F2L 2","F' U F","..R..R......FF.FF..FF.RR.RR","Góc và cạnh ở tầng trên"],["F2L 3","R U2 R'","F..F........FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 4","U R U R'","..RF........FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 5","R U R2 F R F'","D....F......FF.FF..R..RR.RR","Góc và cạnh ở tầng trên"],["F2L 6","R U R' F' U' F","D......R..F.FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 7","U2 F' U2 F2 R' F' R",".R....D..F..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 8","F' U F U' R U R'",".F....R..D..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 9","F2 U2 R' F R U2 F2","..R....R..F.FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 10","F U2 F2 U' F2 U' F'",".....R..F..DFF.FF.RF..RR.RR","Góc và cạnh ở tầng trên"],["F2L 11","F' U2 F U' R U R'","...F..R..D..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 12","R U2 R' U2 R U' R'","..F....F..R.FF.FF...D.RR.RR","Góc và cạnh ở tầng trên"],["F2L 13","R2 U2 F R' F' U2 R2",".....FF..R..FF.FF..R..RR.RR","Góc và cạnh ở tầng trên"],["F2L 14","U R U2 R2 F R F'",".F......D..RFF.FF.F...RR.RR","Góc và cạnh ở tầng trên"],["F2L 15","U R U R' U2 F' U' F",".R......F..DFF.FF.R...RR.RR","Góc và cạnh ở tầng trên"],["F2L 16","U' R U' R' U R U R'",".....F..R..FFF.FF.DR..RR.RR","Góc và cạnh ở tầng trên"],["F2L 17","U' F2 U' F U' F' U2 F2","..F..R......FF.FF..FD.RR.RR","Góc và cạnh ở tầng trên"],["F2L 18","U R U2 R' U' R U R'",".FD.........FF.FF...R.RR.RR","Góc và cạnh ở tầng trên"],["F2L 19","U2 F2 U2 F U F' U F2",".....R..D..RFF.FF.FF..RR.RR","Góc và cạnh ở tầng trên"],["F2L 20","U R2 U2 R' U' R U' R2","...F..D..F..FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 21","U' F2 U2 R' F' R U2 F2","..D..R......FF.FF..FR.RR.RR","Góc và cạnh ở tầng trên"],["F2L 22","U R U' R' U2 F' U' F",".RR.........FF.FF...F.RR.RR","Góc và cạnh ở tầng trên"],["F2L 23","U2 R2 U2 F R2 F' U2 R2","R......R..F.FF.FF.....RR.RR","Góc và cạnh ở tầng trên"],["F2L 24","U F' U F U2 R U R'","..F..F......FF.FF..RD.RR.RR","Góc và cạnh ở tầng trên"],["F2L 25","R U' R' F' U' F",".R..........FF.FFD....RRFRR","Góc trong ô, cạnh ở tầng trên"],["F2L 26","F' U F R U R'","...F........FF.FFR....RRDRR","Góc trong ô, cạnh ở tầng trên"],["F2L 27","R U2 R' F' U2 F",".......R..F.FF.FFR....RRDRR","Góc trong ô, cạnh ở tầng trên"],["F2L 28","R' F R F' R U R'",".F..........FF.FFF....RRRRR","Góc trong ô, cạnh ở tầng trên"],["F2L 29","U' R U' R2 F R F'",".......F..R.FF.FFD....RRFRR","Góc trong ô, cạnh ở tầng trên"],["F2L 30","R U R' U' F' U' F","...R........FF.FFF....RRRRR","Góc trong ô, cạnh ở tầng trên"],["F2L 31","R U' R' F' U2 F","........D..RFFRFF.F..FRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 32","R U2 R' U R U R'","..R.........FFFFF...FRRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 33","F' U' F U' R U R'","......R..D..FFRFF....FRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 34","R U R' U F' U' F","..F.........FFRFF...DFRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 35","R U' R' U2 R U' R'","..F.........FFFFF...DRRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 36","U R2 U2 R2 U' R2 U' R2","......D..F..FFFFF....RRR.RR","Cạnh trong ô, góc ở tầng trên"],["F2L 37","R U F R U R' U' F' R'","............FFRFFR...FRRDRR","Cả hai nằm trong ô"],["F2L 38","R U2 R U R' U R U2 R2","............FFFFFR...RRRDRR","Cả hai nằm trong ô"],["F2L 39","R U' R U2 F R2 F' U2 R2","............FFRFFF...FRRRRR","Cả hai nằm trong ô"],["F2L 40","R2 U2 R' U' R U' R' U2 R'","............FFFFFD...RRRFRR","Cả hai nằm trong ô"],["F2L 41","R F U R U' R' F' U' R'","............FFRFFD...FRRFRR","Cả hai nằm trong ô"]],"OLL":[["OLL 1","R U2 R2 F R F' U2 R' F R F'","BLFBUFRRRLULFUBUUUUUU"],["OLL 2","r U r' U2 r U2 R' U2 R U' r'","RLLBUFBRBUUURULFUUFUU"],["OLL 3","r' R2 U R' U r U2 r' U M'","FRLBUFULBUUBRUULUFUUR"],["OLL 4","M U' r U2 r' U' R U' R' M'","RLFFUBBRUBUUUULUULRUF"],["OLL 5","r' U2 R U R' U r","RRFBUUBUUUULRFBFUUULL"],["OLL 6","r U2 R' U' R U' r'","FUUFUURRBRBFUULUUBLLU"],["OLL 7","r U R' U R U2 r'","RUFUUFULLUBLBUUFRRUUB"],["OLL 8","r' U' R U' R' U2 r","ULLUUBRUBFUUUFLRRBFUU"],["OLL 9","R U R' U' R' F R2 U R' U' F'","FURUUFBBURRUUULULLBUF"],["OLL 10","R U R' U R' F R F' R U2 R'","BBUUURRUFUULFFURLUBUL"],["OLL 11","r U R' U R' F R F' R U2 r'","BUUUURRFFUBLFUURLUBUL"],["OLL 12","F R U R' U' F' U F R U R' U' F'","LLUFUUFURFULURBUURBBU"],["OLL 13","F U R U2 R' U' R U R' F'","FFRUUUULLUUFBUULRRUBB"],["OLL 14","R' F R U R' F' R F U' F'","RFLUUUBRUBUUUUFULLFBR"],["OLL 15","l' U' l L' U' L U l' U l","UFFUUUBLLFULRUURBUURB"],["OLL 16","r U r' R U R' U' r U' r'","FFUUUURRBRUFUULULBLBU"],["OLL 17","R U R' U R' F R F' U2 R' F R F'","UBFFULFRURUULUBBUURUL"],["OLL 18","r U R' U R U2 r2 U' R U' R' U2 r","ULUBUFLRRBUBUUULUFRUF"],["OLL 19","r' R U R U R' U' M' R' F R F'","ULUFUBFRRBURLUBLUUFUU"],["OLL 20","r U R' U' M2 U R U' R' U' M'","URUBUFULULULRURFUFBUB"],["OLL 21","R U2 R' U' R U R' U' R U' R'","LURUUULURULUUFUBRFBBF"],["OLL 22","R U2 R2 U' R2 U' R2 U2 R","FULUUUBULRLURBUUFUFRB"],["OLL 23","R2 D R' U2 R D' R' U2 R'","UUUUUURUFBBRUFULLBFRL"],["OLL 24","r U R' U' r' F R F'","FUUUUURUUUBLUFFLLBBRR"],["OLL 25","F' r U R' U' r' F R","FUUUUUUUBRBLFFUULLBRR"],["OLL 26","R U2 R' U' R U' R'","FUUUUURUBRRFUFLUBBLLU"],["OLL 27","R U R' U R U2 R'","RUFUUUUULULLBFUFRRUBB"],["OLL 28","r U R' U' r' R U R U' R'","UUUUUFUBUBRBFUFLLLRUR"],["OLL 29","R U R' U' R U' R' F' U' F R U R'","RUUUUFRRUUBLUULFLBBUF"],["OLL 30","F R' F R2 U' R' U' R U R' F2","LULUUFUBUFLBRURURFUUB"],["OLL 31","R' U' F U R U' R' F' R","BUUBUULFUULLUUFRUFBRR"],["OLL 32","R U B' U' R' U R B R'","LBUFUUFUUUUBULLBURRRF"],["OLL 33","R U R' U' R' F R F'","FFUUUURRUUULUUFLLBBBR"],["OLL 34","R U R2 U' R' F R U R U' F'","RFFUUUURUBULLUFULBUBR"],["OLL 35","R U2 R2 F R F' R U2 R'","URRBUUBUULUFUFRFULULB"],["OLL 36","R' U' R U' R' U R U R B' R' B","URLUUBRUULUBULFFFBUUR"],["OLL 37","F R' F' R U R U' R'","UUFUUFBBURRLUUFBLLUUR"],["OLL 38","R U R' U R U' R' U' R' F R F'","RUUUUFURLULBLUFFBBRUU"],["OLL 39","R U R' F' U' F U R U2 R'","BBUUUUULFLUBRUUUFFRRL"],["OLL 40","R' F R U R' U' F' U R","ULBUUUFFURUULUFBBULRR"],["OLL 41","R U R' U R U2 R' F R U R' U' F'","FUFUUFURUULULURLBBRUB"],["OLL 42","R' U' R U' R' U2 R F R U R' U' F'","UFUUURBUBLURULUFBLFUR"],["OLL 43","R' U' F' U F R","UUUUULBRBLBRUUUFFLFUR"],["OLL 44","F U R U' R' F'","UULUUFUBLRRBRUFBLFUUU"],["OLL 45","F R U R' U' F'","RFUUUURRUBULFULULUBBF"],["OLL 46","R' U' R' F R F' U R","UULFULUULRBBRRFBUFUUU"],["OLL 47","F' L' U' L U L' U' L U F","LUBFUULBFULRUURBUFURU"],["OLL 48","F R U R' U' R U R' U' F'","BURUUFFBRLRULUUULUBUF"],["OLL 49","r U' r2 U r2 U r2 U' r","FULBUUBLLRFURUUUUUFRB"],["OLL 50","r' U r2 U' r2 U' r2 U r'","FLLFUUBULRUURBUUUUFRB"],["OLL 51","F U R U' R' U R U' R' F'","LFBUUULRFUURUURBLFUBU"],["OLL 52","R U R' U R U' B U' B' R'","BULLURFULUBBUFFRURUUU"],["OLL 53","r' U' R U' R' U R U' R' U2 r","BRBBUUFUFLURLFRUUUULU"],["OLL 54","r U R' U R U' R' U R U2 r'","BUBFUUFRFLBRLURUUUULU"],["OLL 55","R U2 R2 U' R U' R' U2 F R F'","FUBFURLULRLRBBFUUUUUU"],["OLL 56","r U r' U R U' R' U R U' R' r U' r'","BFBUUUFRFLURLURULUUBU"],["OLL 57","R U R' U' M' U R U' r'","UFUUUUURUBUBFUFLLLRBR"]],"PLL":[["Aa","x R' U R' D2 R U' R' D2 R2","UUUUUUUUURBRFFBBLLFRL",[[2,2,0,0,0],[0,0,2,0,0],[2,0,2,2,0]],"x"],["Ab","x R2 D2 R U R' D2 R U' R","UUUUUUUUUFBLFFRRLLBRB",[[2,0,0,0,0],[2,2,2,0,0],[0,0,2,2,0]],"x"],["E","x' R U' R' D R U R' D' R U R' D R U' R' D'","UUUUUUUUULBRLFRFLBFRB",[[0,0,0,2,1],[2,0,2,2,1]],"x x x"],["F","R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R","UUUUUUUUUBFRFBRLLLFRB",[[1,0,1,2,1],[2,0,2,2,1]],""],["Ga","R2 U R' U R' U' R U' R2 D U' R' U R D' U","UUUUUUUUURLFLFFBRBLBR",[[0,2,0,0,0],[1,0,0,1,0],[2,0,0,2,0],[2,1,1,0,0],[0,0,2,0,0],[0,1,2,1,0]],""],["Gb","R' U' R U D' R2 U R' U R U' R U' R2 D U","UUUUUUUUURBFLRFBFBLLR",[[0,2,0,0,0],[2,1,0,1,0],[2,0,0,2,0],[0,1,1,2,0],[0,0,2,0,0],[1,2,2,1,0]],""],["Gc","R2 U' R U' R U R' U R2 D' U R U' R' D U","UUUUUUUUURFFLRFBLBLBR",[[0,2,0,0,0],[2,0,0,2,0],[2,1,1,0,0],[1,0,1,2,0],[0,0,2,0,0],[1,2,2,1,0]],""],["Gd","R U R' U' D R2 U' R U' R' U R' U R2 D' U","UUUUUUUUURLFLBFBFBLRR",[[0,2,0,0,0],[1,0,0,1,0],[2,0,0,2,0],[1,2,1,0,0],[0,1,1,2,0],[0,0,2,0,0]],""],["H","M2 U M2 U2 M2 U M2","UUUUUUUUUBFBFBFLRLRLR",[[1,0,1,2,1],[0,1,2,1,1]],""],["Ja","R' U L' U2 R U' R' U2 R L U'","UUUUUUUUURLLFFFBBLBRR",[[0,1,1,0,1],[0,0,2,0,1]],""],["Jb","R U R' F' R U R' U' R' F R2 U' R' U'","UUUUUUUUUBBRFRRLLLFFB",[[1,2,2,1,1],[2,0,2,2,1]],""],["Na","R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'","UUUUUUUUUBBFBFFLRRLLR",[[0,2,2,0,1],[0,1,2,1,1]],""],["Nb","R' U R U' R' F' U' F R U R' F R' F' R U' R","UUUUUUUUUFBBFFBRRLRLL",[[0,1,2,1,1],[0,0,2,2,1]],""],["Ra","R U' R' U' R U R D R' U' R D' R' U2 R' U'","UUUUUUUUUBLRFFRLBLFRB",[[0,1,1,0,1],[2,0,2,2,1]],""],["Rb","R' U2 R U2 R' F R U R' U' R' F' R2 U'","UUUUUUUUURBLFRFBLLBFR",[[0,0,2,0,1],[1,2,2,1,1]],""],["T","R U R' U' R' F R2 U' R' U' R U R' F'","UUUUUUUUUBBRFFRLRLFLB",[[0,1,2,1,1],[2,0,2,2,1]],""],["Ua","R U' R U R U R U' R' U' R2","UUUUUUUUUBBBFRFLFLRLR",[[2,1,0,1,0],[0,1,1,2,0],[1,2,2,1,0]],""],["Ub","R2 U R U R' U' R' U' R' U R'","UUUUUUUUUBBBFLFLRLRFR",[[1,2,0,1,0],[2,1,1,2,0],[0,1,2,1,0]],""],["V","R' U R' U' y R' F' R2 U' R' U R' F R F","UUUUUUUUUFRBFFBRLLRBL",[[1,0,2,1,1],[0,0,2,2,1]],"y"],["Y","F R U' R' U' R U R' F' R U R' U' R' F R F'","UUUUUUUUUFLBFFBRBLRRL",[[0,1,1,0,1],[0,0,2,2,1]],""],["Z","M' U M2 U M2 U M' U2 M2 U'","UUUUUUUUUBRBFLFLFLRBR",[[0,1,1,2,1],[1,0,2,1,1]],""]]};
 const PCOL={U:'#ffd21f',D:'#f4f6fa',F:'#16a34a',B:'#2563eb',R:'#d7263d',L:'#ff7a1a','.':'#59627a'};
 function shade(hex,f){const n=parseInt(hex.slice(1),16),m=v=>Math.max(0,Math.min(255,Math.round(v*f)));return 'rgb('+m((n>>16)&255)+','+m((n>>8)&255)+','+m(n&255)+')'}
 function gloss(g,col,x0,y0,x1,y1){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,255,255,.38)');gr.addColorStop(.5,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=gr;g.fill()}
@@ -458,7 +487,20 @@ function tile(g,pts,col,lw){
   g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();
   g.lineJoin='round';g.lineWidth=lw;g.strokeStyle=col;g.fillStyle=col;g.fill();g.stroke();gloss(g,col,P[0][0],P[0][1],P[2][0],P[2][1]);
 }
-function drawTop(cv,p,oll){
+function drawArrows(g,ar,X,Y,u){
+  const hs=u*.22,lw=u*.1;
+  ar.forEach(([c0,r0,c1,r1,bi])=>{
+    const x0=X+(c0+.5)*u,y0=Y+(r0+.5)*u,x1=X+(c1+.5)*u,y1=Y+(r1+.5)*u,an=Math.atan2(y1-y0,x1-x0),sh=u*.32;
+    const sx=x0+Math.cos(an)*sh,sy=y0+Math.sin(an)*sh,ex=x1-Math.cos(an)*sh,ey=y1-Math.sin(an)*sh;
+    const head=(x,y,a)=>{g.beginPath();g.moveTo(x+Math.cos(a)*hs,y+Math.sin(a)*hs);g.lineTo(x+Math.cos(a+2.45)*hs,y+Math.sin(a+2.45)*hs);g.lineTo(x+Math.cos(a-2.45)*hs,y+Math.sin(a-2.45)*hs);g.closePath();g.fill()};
+    [['rgba(0,0,0,.8)',1.9,1.3],['#ffffff',1,1]].forEach(([col,wk,hk])=>{
+      g.strokeStyle=col;g.fillStyle=col;g.lineWidth=lw*wk;g.lineCap='round';g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
+      g.save();g.translate(ex,ey);g.scale(hk,hk);g.translate(-ex,-ey);head(ex,ey,an);g.restore();
+      if(bi){g.save();g.translate(sx,sy);g.scale(hk,hk);g.translate(-sx,-sy);head(sx,sy,an+Math.PI);g.restore()}
+    });
+  });
+}
+function drawTop(cv,p,oll,ar){
   const g=cv.getContext('2d'),W=cv.width,u=(W-12)/3.64,t=u*.32,X=t+6,Y=t+6;g.clearRect(0,0,W,cv.height);
   g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=W*.05;g.shadowOffsetY=W*.02;
   rrect(g,3,3,W-6,W-6,W*.09,'#0c0e14');g.restore();
@@ -469,6 +511,7 @@ function drawTop(cv,p,oll){
     T(X+i*u+2,6,u-4,t-3,p[9+i]);T(X+i*u+2,Y+3*u+3,u-4,t-3,p[12+i]);
     T(6,Y+i*u+2,t-3,u-4,p[15+i]);T(X+3*u+3,Y+i*u+2,t-3,u-4,p[18+i]);
   }
+  if(ar)drawArrows(g,ar,X,Y,u);
 }
 function drawF2L(cv,p){
   const g=cv.getContext('2d'),W=cv.width,S=W/6.5,c=S*.866,s=S*.5,ox=W/2,oy=3*S+W*.05;g.clearRect(0,0,W,cv.height);
@@ -483,21 +526,22 @@ function drawF2L(cv,p){
     tile(g,[P(3,3-r,3-q),P(3,3-r,2-q),P(3,2-r,2-q),P(3,2-r,3-q)],shade(PCOL[p[18+r*3+q]],.68),S*.17);
   }
 }
-function drawCase(cv,k,pat){k==='F2L'?drawF2L(cv,pat):drawTop(cv,pat,k==='OLL')}
+function drawCase(cv,k,pat,ar){k==='F2L'?drawF2L(cv,pat):drawTop(cv,pat,k==='OLL',ar)}
 let pTab='F2L';
 function showLib(k){
   pTab=k;document.querySelectorAll('#pTabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const gr=$('pGrid');gr.innerHTML='';
   LIB[k].forEach((c,i)=>{const d=document.createElement('div');d.className='cs';
-    const cv=document.createElement('canvas');cv.width=cv.height=240;drawCase(cv,k,c[2]);
+    const cv=document.createElement('canvas');cv.width=cv.height=240;drawCase(cv,k,c[2],k==='PLL'?c[3]:null);
     const b=document.createElement('b');b.textContent=c[0];d.append(cv,b);d.onclick=()=>openCase(k,i);gr.appendChild(d)});
 }
 function openCase(k,i){
-  const c=LIB[k][i];$('cdt').textContent=c[0];curAlg=c[1];$('cda').innerHTML=c[1].split(' ').map((t,j)=>'<span id="tk'+j+'">'+t+'</span>').join(' ');
+  const c=LIB[k][i];$('cdt').textContent=c[0];curAlg=c[1];curPre=c[4]||'';$('cds').textContent=(curPre?curPre+' ':'')+invAlg(c[1]);$('cdcp2').textContent='Sao chép';$('cda').innerHTML=c[1].split(' ').map((t,j)=>'<span id="tk'+j+'">'+t+'</span>').join(' ');
   $('cdn').textContent=k==='F2L'?c[3]+'. Cặp ở ô trước-phải. Công thức do máy tính tìm (ngắn nhất với R, U, F) nên có thể khác công thức quen thuộc.':'Hình là trạng thái cube trước khi làm công thức (mặt vàng ở trên'+(k==='OLL'?', ô xám là chưa vàng).':').');
   $('cdcp').textContent='Sao chép';$('cd').style.display='flex';openDemo(k);
 }
-let curAlg='',demoOn=false,playTok=null,spd=250,spi=1,oldCamT=null;const SPDS=[['Chậm',450],['Vừa',250],['Nhanh',120]];
+const invAlg=a=>a.split(' ').reverse().map(t=>t.endsWith("'")?t[0]:t.endsWith('2')?t:t+"'").join(' ');
+let curPre='',curAlg='',demoOn=false,playTok=null,spd=250,spi=1,oldCamT=null;const SPDS=[['Chậm',450],['Vừa',250],['Nhanh',120]];
 function mvTok(t,fast,cb,dur){
   const m=t[0],pr=t[1]==="'",n=t[1]==='2'?2:1;let ax,ly,dr;
   if('RLUDFB'.includes(m)){[ax,ly,dr]=DEF[m]}
@@ -513,6 +557,7 @@ let demoReady=false;
 function setupDemo(){
   if(playTok){clearInterval(playTok);playTok=null}
   queue=[];build();st='idle';hl(-1);demoReady=true;$('cdp').textContent='▶ Phát';
+  if(curPre)curPre.split(' ').forEach(t=>mvTok(t,true,null,1));
   curAlg.split(' ').reverse().forEach(t=>mvTok(t.endsWith("'")?t[0]:t.endsWith('2')?t:t+"'",true,null,1));
 }
 function playDemo(){
@@ -545,6 +590,7 @@ $('cLib').onclick=()=>{$('lobby').style.display='none';$('pview').style.display=
 $('pBack').onclick=()=>{$('pview').style.display='none';$('lobby').style.display='flex'};
 document.querySelectorAll('#pTabs button').forEach(b=>b.onclick=()=>showLib(b.dataset.k));
 $('cdx').onclick=closeDemo;
+$('cdcp2').onclick=()=>{const t=$('cds').textContent,m='Hãy tự chọn và copy';try{navigator.clipboard.writeText(t).then(()=>$('cdcp2').textContent='Đã chép',()=>$('cdcp2').textContent=m)}catch(e){$('cdcp2').textContent=m}};
 $('cd').addEventListener('pointerdown',e=>{if(e.target===$('cd'))closeDemo()});
 $('cdcp').onclick=()=>{const t=$('cda').textContent,m='Hãy tự chọn và copy';try{navigator.clipboard.writeText(t).then(()=>$('cdcp').textContent='Đã chép',()=>$('cdcp').textContent=m)}catch(e){$('cdcp').textContent=m}};
 updLobby();tTick();
