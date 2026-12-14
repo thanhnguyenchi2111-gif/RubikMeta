@@ -22,7 +22,7 @@
 <div class="credit">made by ThnhHaxe</div></div>
 <div id="tview"><div class="tbar"><button id="tBack">←</button><select id="tSize"><option value="2">2x2</option><option value="3" selected>3x3</option><option value="4">4x4</option><option value="5">5x5</option></select><button id="tIns">Inspection: OFF</button></div>
 <div class="tgrid">
-<div class="pn"><div class="ph"><b>Solves</b><button id="tReset">Reset All</button></div><div id="tList"></div></div>
+<div class="pn"><div class="ph"><b>Solves</b><div><button id="tAdd" aria-label="Thêm mục mới" title="Thêm mục mới">+</button><button id="tReset">Reset All</button></div></div><div id="tSess"></div><div id="tList"></div></div>
 <div class="pn" id="tpanel"><div id="tScr"></div><button id="tNew">Scramble mới</button><div id="tTime">0.00</div><div class="hint" id="tHint"></div><div class="hint">Xáo cube thật theo công thức trên, đối chiếu với hình khai triển bên phải để kiểm tra xáo đúng chưa.</div></div>
 <div class="pn"><b>Statistics</b><div class="sg" id="tStats"></div><canvas id="net" width="216" height="162"></canvas></div>
 </div></div>
@@ -40,12 +40,11 @@
 <div id="time">0.00</div>
 <div class="stats"><span>Số bước: <b id="mv">0</b></span><span>Tốt nhất: <b id="best">--</b></span><span>Ao5: <b id="ao5">--</b></span></div>
 <div class="hint" id="hist"></div>
-<div id="botp"><div class="bhead"><b id="bn">🤖 Bot</b><b id="bt">0.00</b></div><div class="bar"><i id="bbar"></i></div><div id="bmv"></div></div>
-<div id="cv"></div>
+<div id="arena"><div id="cv"></div><div id="botp"><div class="bhead"><b id="bn">🤖 Bot</b><b id="bt">0.00</b></div><div class="bar"><i id="bbar"></i></div><div id="bcv"></div><div id="bmv"></div></div></div>
 <div class="row"><button class="p" id="bScr">Xáo trộn</button><button id="bRst">Đặt lại</button></div>
 <div class="hint" style="margin-bottom:-6px">Công thức xáo (WCA)</div>
 <div id="scr">—</div>
-<div class="hint">Đặt chuột vào cube rồi kéo theo hướng muốn xoay lớp đó. Kéo ra ngoài cube để xoay tự do 360° (ngang, dọc, lộn ngược). Sau khi xáo trộn có 15 giây quan sát (look); đồng hồ chạy khi bạn xoay lần đầu. Bàn phím: R L U D F B (giữ Shift để xoay ngược).</div>
+<div class="hint">Đặt chuột vào cube rồi kéo theo hướng muốn xoay lớp đó. Kéo ra ngoài cube để xoay tự do 360° (ngang, dọc, lộn ngược). Sau khi xáo trộn có 15 giây quan sát (look); đồng hồ chạy khi bạn xoay lần đầu. Bàn phím: R L U D F B (giữ Shift để xoay ngược). Khi solo với bot, cube của bot nằm bên cạnh (trên điện thoại thì vuốt xuống để xem); mỗi ván chỉ xáo 1 lần và bạn với bot nhận cùng một scramble.</div>
 
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
