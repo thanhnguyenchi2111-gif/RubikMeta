@@ -288,9 +288,75 @@ function enter(p){
   $('bRst').onclick();showBest();resize();
 }
 $('cTimer').onclick=enterT;
+/* ===== Icon SVG cho màn hình chọn loại rubik ===== */
+function pzIcon(k){
+  let s=(k.length*7+k.charCodeAt(0)*13)>>>0;
+  const r=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
+  const P=['#f4f6fa','#ffd21f','#16a34a','#2563eb','#d7263d','#ff7a1a'];
+  const pick=a=>a[Math.floor(r()*a.length)];
+  const pt=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const poly=(a,c,sw)=>'<polygon points="'+pt(a)+'" fill="'+c+'" stroke="#0b0d14" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+  const shade=(a,o)=>o?'<polygon points="'+pt(a)+'" fill="#000" opacity="'+o+'"/>':'';
+  const gloss=(a)=>'<polygon points="'+pt(a)+'" fill="url(#gl)"/>';
+  const defs='<defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
+  const wrapSvg=b=>'<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'+defs+b+'</svg>';
+  // 3 mặt của khối lập phương (nhìn góc 3/4)
+  const FC=[{o:[12,30],u:[38,-22],v:[38,22],sh:0},{o:[12,30],u:[38,22],v:[0,44],sh:.2},{o:[50,52],u:[38,-22],v:[0,44],sh:.38}];
+  const pp=(F,u,v)=>[F.o[0]+u*F.u[0]+v*F.v[0],F.o[1]+u*F.u[1]+v*F.v[1]];
+  const quad=(F,u0,v0,u1,v1)=>[pp(F,u0,v0),pp(F,u1,v0),pp(F,u1,v1),pp(F,u0,v1)];
+  const hex=[[50,8],[88,30],[88,74],[50,96],[12,74],[12,30]];
+  const base='<polygon points="'+pt(hex)+'" fill="#12141b" stroke="#12141b" stroke-width="3" stroke-linejoin="round"/>';
+  const faceShape=F=>quad(F,0,0,1,1);
+  let b=base;
+
+  if(/^\d$/.test(k)){            // NxN
+    const n=+k,sw=n>=6?.7:n>=4?1:1.5;
+    FC.forEach(F=>{
+      for(let i=0;i<n;i++)for(let j=0;j<n;j++)b+=poly(quad(F,i/n,j/n,(i+1)/n,(j+1)/n),pick(P),sw);
+      b+=shade(faceShape(F),F.sh);
+    });
+    b+=gloss(faceShape(FC[0]));
+  }else if(k==='skewb'){
+    FC.forEach((F,fi)=>{
+      const q=(a,c)=>b+=poly(a.map(p=>pp(F,p[0],p[1])),c,1.6);
+      const fc=[P[0],P[2],P[4]][fi];
+      q([[0,0],[.5,0],[0,.5]],pick(P));q([[.5,0],[1,0],[1,.5]],pick(P));
+      q([[1,.5],[1,1],[.5,1]],pick(P));q([[.5,1],[0,1],[0,.5]],pick(P));
+      q([[.5,0],[1,.5],[.5,1],[0,.5]],fc);
+      b+=shade(faceShape(F),F.sh);
+    });
+    b+=gloss(faceShape(FC[0]));
+  }else if(k==='mirror'){
+    const cuts=[[0,.34,.62,1],[0,.22,.7,1],[0,.4,.55,1]];
+    const gold=['#f3d27a','#d9a93f','#e8c067'],silver=['#eef2fa','#b9c2d6','#cfd6e4'];
+    FC.forEach((F,fi)=>{
+      const cu=cuts[fi],cv=cuts[(fi+1)%3];
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++)b+=poly(quad(F,cu[i],cv[j],cu[i+1],cv[j+1]),pick(r()>.45?gold:silver),1.4);
+      b+=shade(faceShape(F),F.sh*.8);
+    });
+    b+=gloss(faceShape(FC[0]));
+  }else if(k==='pyra'){
+    const A=[50,4],L=[5,72],R=[95,72],M=[50,96];
+    const T=[[A,L,M,'#16a34a',0],[A,M,R,'#d7263d',.25]];
+    const col=['#ffd21f','#16a34a','#d7263d','#2563eb'];
+    b='';
+    T.forEach(([p0,p1,p2,fc,sh])=>{
+      const g=(i,j)=>[p0[0]+i/3*(p1[0]-p0[0])+j/3*(p2[0]-p0[0]),p0[1]+i/3*(p1[1]-p0[1])+j/3*(p2[1]-p0[1])];
+      const c=()=>r()<.7?fc:pick(col);
+      for(let i=0;i<3;i++)for(let j=0;i+j<3;j++){
+        b+=poly([g(i,j),g(i+1,j),g(i,j+1)],c(),1.4);
+        if(i+j<2)b+=poly([g(i+1,j),g(i,j+1),g(i+1,j+1)],c(),1.4);
+      }
+      b+=shade([p0,p1,p2],sh);
+    });
+    b+=gloss([A,L,M]);
+  }
+  return wrapSvg(b);
+}
+
 const PUZ=[['2','2x2','🧊'],['3','3x3','🧊'],['4','4x4','🧊'],['5','5x5','🧊'],['6','6x6','🧊'],['7','7x7','🧊'],['pyra','Pyraminx','🔺'],['skewb','Skewb','💠'],['mirror','Mirror','🪞']],PNAME={};
 PUZ.forEach(p=>PNAME[p[0]]=p[1]);
-PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+ic+'</span>'+n;
+PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+pzIcon(k)+'</span>'+n;
   b.onclick=()=>{GT=k;GN=/^\d$/.test(k)?+k:3;$('mpT').textContent='Chọn chế độ — '+PNAME[k];$('pick').style.display='none';$('modep').style.display='flex'};$('pickGrid').appendChild(b)});
 $('cPrac').onclick=()=>{$('lobby').style.display='none';$('pick').style.display='flex'};
 const inv1=t=>t.endsWith("'")?t.slice(0,-1):t.endsWith('2')?t:t+"'";
