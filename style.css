@@ -107,3 +107,23 @@ button.on{border-color:var(--ac);color:var(--ac)}
 .pk .ic{width:76px;height:76px;display:flex;align-items:center;justify-content:center}
 .pk .ic svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));transition:transform .25s}
 .pk:hover .ic svg{transform:translateY(-4px) rotate(-5deg) scale(1.1)}
+
+.ph>div{display:flex;gap:6px;align-items:center}
+#tAdd{font-size:20px;font-weight:700;line-height:1;padding:8px 14px}
+#tSess{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#tSess .ch{display:inline-flex;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden}
+#tSess .ch.on{border-color:var(--ac)}
+#tview #tSess button{border:0;border-radius:0;padding:6px 10px;font-size:13px;min-width:0;background:rgba(0,0,0,.38)}
+#tview #tSess .ch.on button:first-child{color:var(--ac);font-weight:600}
+#tview #tSess .cx{color:var(--mut);border-left:1px solid rgba(255,255,255,.12)}
+#tview #tSess .cx:hover{color:#ef4444}
+.sr{align-items:center;gap:10px}
+.sr b{margin-left:auto}
+#tview .xd{border:0;background:none;padding:2px 8px;min-width:0;color:var(--mut);backdrop-filter:none;-webkit-backdrop-filter:none}
+#tview .xd:hover:not(:disabled){color:#ef4444}
+
+#arena{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-start;width:100%}
+#bcv{width:100%;height:min(80vw,400px);border-radius:12px;background:radial-gradient(circle at 50% 38%,#232b4a 0%,#0d1019 72%);overflow:hidden;margin:4px 0}
+#bcv canvas{display:block;width:100%;height:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media(min-width:760px){#cv,#botp{width:min(46vw,480px)}#cv{height:min(40vw,400px)}#bcv{height:min(40vw,400px)}}
