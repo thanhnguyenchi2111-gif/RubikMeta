@@ -3,7 +3,7 @@ function rr(w,r){const s=new THREE.Shape(),h=w/2;s.moveTo(-h+r,-h);s.lineTo(h-r,
 const sgeo=rr(.84,.12),bodyMat=new THREE.MeshStandardMaterial({color:K,roughness:.4,metalness:.1}),smat={};
 const sm=c=>smat[c]||(smat[c]=new THREE.MeshStandardMaterial({color:c,roughness:.32,metalness:.05}));
 let gen=0,GT='3',GN=3,GM='solo',BD=1;
-const BOTS=[['Chậm',120,180,'2 – 3 phút'],['Vừa',50,90,'50 giây – 1p30'],['Nhanh',15,30,'15 – 30 giây'],['Siêu nhanh',6,10,'dưới 10 giây']],bot={on:false,ready:false,done:false,t0:0,cum:[],toks:[],tot:0};
+const BOTS=[['Dễ',1100],['Vừa',650],['Khó',380],['Siêu',230]],bot={on:false,ready:false,done:false,t0:0,cum:[],toks:[],tot:0};
 function CAMD(){return GT==='pyra'?9.5:GT==='skewb'?10:GT==='mirror'?10.5:GN*3.4}
 const wrap=document.getElementById('cv');
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
@@ -12,7 +12,7 @@ ren.setPixelRatio(Math.min(devicePixelRatio,2));wrap.appendChild(ren.domElement)
 scene.add(new THREE.HemisphereLight(0xffffff,0x2a2f45,.9));
 const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(5,9,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0x9db4ff,.35);dl2.position.set(-6,-3,-5);scene.add(dl2);
-function resize(){const pe=ren.domElement.parentNode,w=pe.clientWidth,h=pe.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();bcResize()}
+function resize(){const pe=ren.domElement.parentNode,w=pe.clientWidth,h=pe.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 let camQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,-.7,0,'YXZ'));const camT=camQ.clone();
 function placeCam(){camQ.slerp(camT,.28);cam.position.set(0,0,CAMD()).applyQuaternion(camQ);cam.up.set(0,1,0).applyQuaternion(camQ);cam.lookAt(0,0,0)}
@@ -77,7 +77,7 @@ function dragTurnCube(dx,dy){
   userTurn(ax,Math.round(hit.obj.position[ax]*2)/2,sign);
 }
 
-let cube=new THREE.Group();scene.add(cube);
+const cube=new THREE.Group();scene.add(cube);
 let cubies=[];
 const D6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a=>new THREE.Vector3(...a));
 const AXV={x:new V(1,0,0),y:new V(0,1,0),z:new V(0,0,1)},r2=v=>Math.round(v*2)/2;
@@ -223,7 +223,7 @@ function showBest(){
   $('ao5').textContent=a?fmt(a):'--';
   $('hist').textContent=m.length?'Gần đây: '+m.slice(-5).reverse().map(fmt).join(' · '):'Chưa có lần giải nào';
 }showBest();
-function setState(s,msg){st=s;$('state').textContent=msg;$('bScr').disabled=GM==='bot'&&(s==='scrambling'||s==='inspect'||s==='solve')}
+function setState(s,msg){st=s;$('state').textContent=msg}
 
 function scramble(){
   if(st==='scrambling')return;
@@ -261,29 +261,13 @@ function userGate(){
   moves++;$('mv').textContent=moves;return true;
 }
 function userTurn(ax,l,s){if(userGate())push(ax,l,s,false)}
-function confetti(n){
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  n=n||150;let cv=document.getElementById('fx');
-  if(!cv){cv=document.createElement('canvas');cv.id='fx';document.body.appendChild(cv)}
-  const g=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight,cols=['#e8c067','#f4f6fa','#d7263d','#16a34a','#2563eb','#ff7a1a','#ffd21f'];
-  const ps=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*15,vy:-Math.random()*15-4,w:6+Math.random()*6,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*cols.length|0],life:0}));
-  (function f(){
-    g.clearRect(0,0,W,H);let alive=0;
-    for(const p of ps){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life++;
-      if(p.y<H+20&&p.life<200){alive++;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.min(1,(200-p.life)/40);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}}
-    if(alive)requestAnimationFrame(f);else g.clearRect(0,0,W,H);
-  })();
-}
 function finish(){
-  const prevB=solves.filter(x=>(x.p||'3')===GT).map(x=>x.t);
   finalMs=performance.now()-tStart;setState('done','🎉 Hoàn thành! '+moves+' bước');
-  $('time').textContent=fmt(finalMs);$('time').className='done';botResult();
-  if((prevB.length&&finalMs<Math.min(...prevB))||(GM==='bot'&&!bot.done))confetti();
+  $('time').textContent=fmt(finalMs);$('time').className='done';botResult();if(!(GM==='bot'&&bot.done))confetti(innerWidth/2,innerHeight*.4);
   solves.push({t:finalMs,p:GT});solves=solves.slice(-300);try{localStorage.setItem('rubikSolves',JSON.stringify(solves))}catch(e){}showBest();
 }
 function tick(){
   requestAnimationFrame(tick);botTick(performance.now());if($('game').style.display==='flex'||demoOn){placeCam();ren.render(scene,cam)}
-  if(BC&&$('game').style.display==='flex'&&$('botp').style.display==='flex'&&bcSupported())BC.ren.render(BC.scn,BC.cam);
   const now=performance.now();
   if(st==='inspect'){
     const left=insEnd-now;
@@ -291,173 +275,38 @@ function tick(){
     else $('time').textContent=Math.ceil(left/1000);
   }else if(st==='solve')$('time').textContent=fmt(now-tStart);
 }
-$('bScr').onclick=()=>{if(GM==='bot'&&(st==='scrambling'||st==='inspect'||st==='solve'))return;scramble()};
-$('bRst').onclick=()=>{bot.on=false;bot.ready=false;botIdle();queue=[];build();moves=0;$('mv').textContent=0;setState('idle','Đã đặt lại');$('time').className='';$('time').textContent='0.00'};
-addEventListener('keydown',e=>{const k=e.key.toUpperCase();if($('game').style.display==='flex'&&GT!=='pyra'&&GT!=='skewb'&&DEF[k]&&!e.ctrlKey&&!e.metaKey){userMove(k+(e.shiftKey?"'":''))}});
+$('bScr').onclick=scramble;
+$('bRst').onclick=()=>{bot.on=false;bot.ready=false;$('botp').style.display='none';queue=[];build();moves=0;$('mv').textContent=0;setState('idle','Đã đặt lại');$('time').className='';$('time').textContent='0.00'};
+addEventListener('keydown',e=>{const k=e.key.toUpperCase();if(e.target.tagName!=='INPUT'&&$('game').style.display==='flex'&&GT!=='pyra'&&GT!=='skewb'&&DEF[k]&&!e.ctrlKey&&!e.metaKey){userMove(k+(e.shiftKey?"'":''))}});
 wrap.addEventListener('contextmenu',e=>e.preventDefault());
 let practice=false;
 function enter(p){
   practice=p;$('lobby').style.display='none';$('game').style.display='flex';
   ['time','hist'].forEach(i=>$(i).style.display=p?'none':'');
   document.querySelector('.stats').style.display=p?'none':'';
-  bot.on=false;bot.ready=false;$('gt').textContent='🧊 '+(PNAME[GT]||'Rubik')+(GM==='bot'?' · Solo với bot':'');
+  bot.on=false;bot.ready=false;$('botp').style.display='none';$('gt').textContent='🧊 '+(PNAME[GT]||'Rubik')+(GM==='bot'?' · Solo với bot':'');
   $('bRst').onclick();showBest();resize();
 }
 $('cTimer').onclick=enterT;
-/* ===== Icon SVG cho màn hình chọn loại rubik ===== */
-function pzIcon(k){
-  let s=(k.length*7+k.charCodeAt(0)*13)>>>0;
-  const r=()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
-  const P=['#f4f6fa','#ffd21f','#16a34a','#2563eb','#d7263d','#ff7a1a'];
-  const pick=a=>a[Math.floor(r()*a.length)];
-  const pt=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-  const poly=(a,c,sw)=>'<polygon points="'+pt(a)+'" fill="'+c+'" stroke="#0b0d14" stroke-width="'+sw+'" stroke-linejoin="round"/>';
-  const shade=(a,o)=>o?'<polygon points="'+pt(a)+'" fill="#000" opacity="'+o+'"/>':'';
-  const gloss=(a)=>'<polygon points="'+pt(a)+'" fill="url(#gl)"/>';
-  const defs='<defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
-  const wrapSvg=b=>'<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'+defs+b+'</svg>';
-  // 3 mặt của khối lập phương (nhìn góc 3/4)
-  const FC=[{o:[12,30],u:[38,-22],v:[38,22],sh:0},{o:[12,30],u:[38,22],v:[0,44],sh:.2},{o:[50,52],u:[38,-22],v:[0,44],sh:.38}];
-  const pp=(F,u,v)=>[F.o[0]+u*F.u[0]+v*F.v[0],F.o[1]+u*F.u[1]+v*F.v[1]];
-  const quad=(F,u0,v0,u1,v1)=>[pp(F,u0,v0),pp(F,u1,v0),pp(F,u1,v1),pp(F,u0,v1)];
-  const hex=[[50,8],[88,30],[88,74],[50,96],[12,74],[12,30]];
-  const base='<polygon points="'+pt(hex)+'" fill="#12141b" stroke="#12141b" stroke-width="3" stroke-linejoin="round"/>';
-  const faceShape=F=>quad(F,0,0,1,1);
-  let b=base;
-
-  if(/^\d$/.test(k)){            // NxN
-    const n=+k,sw=n>=6?.7:n>=4?1:1.5;
-    FC.forEach(F=>{
-      for(let i=0;i<n;i++)for(let j=0;j<n;j++)b+=poly(quad(F,i/n,j/n,(i+1)/n,(j+1)/n),pick(P),sw);
-      b+=shade(faceShape(F),F.sh);
-    });
-    b+=gloss(faceShape(FC[0]));
-  }else if(k==='skewb'){
-    FC.forEach((F,fi)=>{
-      const q=(a,c)=>b+=poly(a.map(p=>pp(F,p[0],p[1])),c,1.6);
-      const fc=[P[0],P[2],P[4]][fi];
-      q([[0,0],[.5,0],[0,.5]],pick(P));q([[.5,0],[1,0],[1,.5]],pick(P));
-      q([[1,.5],[1,1],[.5,1]],pick(P));q([[.5,1],[0,1],[0,.5]],pick(P));
-      q([[.5,0],[1,.5],[.5,1],[0,.5]],fc);
-      b+=shade(faceShape(F),F.sh);
-    });
-    b+=gloss(faceShape(FC[0]));
-  }else if(k==='mirror'){
-    const cuts=[[0,.34,.62,1],[0,.22,.7,1],[0,.4,.55,1]];
-    const gold=['#f3d27a','#d9a93f','#e8c067'],silver=['#eef2fa','#b9c2d6','#cfd6e4'];
-    FC.forEach((F,fi)=>{
-      const cu=cuts[fi],cv=cuts[(fi+1)%3];
-      for(let i=0;i<3;i++)for(let j=0;j<3;j++)b+=poly(quad(F,cu[i],cv[j],cu[i+1],cv[j+1]),pick(r()>.45?gold:silver),1.4);
-      b+=shade(faceShape(F),F.sh*.8);
-    });
-    b+=gloss(faceShape(FC[0]));
-  }else if(k==='pyra'){
-    const A=[50,4],L=[5,72],R=[95,72],M=[50,96];
-    const T=[[A,L,M,'#16a34a',0],[A,M,R,'#d7263d',.25]];
-    const col=['#ffd21f','#16a34a','#d7263d','#2563eb'];
-    b='';
-    T.forEach(([p0,p1,p2,fc,sh])=>{
-      const g=(i,j)=>[p0[0]+i/3*(p1[0]-p0[0])+j/3*(p2[0]-p0[0]),p0[1]+i/3*(p1[1]-p0[1])+j/3*(p2[1]-p0[1])];
-      const c=()=>r()<.7?fc:pick(col);
-      for(let i=0;i<3;i++)for(let j=0;i+j<3;j++){
-        b+=poly([g(i,j),g(i+1,j),g(i,j+1)],c(),1.4);
-        if(i+j<2)b+=poly([g(i+1,j),g(i,j+1),g(i+1,j+1)],c(),1.4);
-      }
-      b+=shade([p0,p1,p2],sh);
-    });
-    b+=gloss([A,L,M]);
-  }
-  return wrapSvg(b);
-}
-
 const PUZ=[['2','2x2','🧊'],['3','3x3','🧊'],['4','4x4','🧊'],['5','5x5','🧊'],['6','6x6','🧊'],['7','7x7','🧊'],['pyra','Pyraminx','🔺'],['skewb','Skewb','💠'],['mirror','Mirror','🪞']],PNAME={};
 PUZ.forEach(p=>PNAME[p[0]]=p[1]);
-PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+pzIcon(k)+'</span>'+n;
+PUZ.forEach(([k,n,ic])=>{const b=document.createElement('button');b.className='card pk';b.innerHTML='<span class="ic">'+ic+'</span>'+n;
   b.onclick=()=>{GT=k;GN=/^\d$/.test(k)?+k:3;$('mpT').textContent='Chọn chế độ — '+PNAME[k];$('pick').style.display='none';$('modep').style.display='flex'};$('pickGrid').appendChild(b)});
 $('cPrac').onclick=()=>{$('lobby').style.display='none';$('pick').style.display='flex'};
 const inv1=t=>t.endsWith("'")?t.slice(0,-1):t.endsWith('2')?t:t+"'";
-/* ===== Cube 3D riêng của bot (mọi loại rubik) ===== */
-var BC=null;
-function bcSupported(){return true}
-function bcInit(){
-  if(BC)return;
-  const scn=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100),ren=new THREE.WebGLRenderer({antialias:true,alpha:true}),grp=new THREE.Group();
-  ren.setPixelRatio(Math.min(devicePixelRatio,2));$('bcv').appendChild(ren.domElement);
-  scn.add(new THREE.HemisphereLight(0xffffff,0x2a2f45,.9));
-  const a=new THREE.DirectionalLight(0xffffff,.9);a.position.set(5,9,7);scn.add(a);
-  const b=new THREE.DirectionalLight(0x9db4ff,.35);b.position.set(-6,-3,-5);scn.add(b);
-  scn.add(grp);BC={scn,cam,ren,grp,cub:[],q:[],busy:false,gen:0,N:3};
-}
-function bcResize(){
-  if(!BC)return;const p=BC.ren.domElement.parentNode,w=p.clientWidth,h=p.clientHeight;
-  if(!w||!h)return;BC.ren.setSize(w,h,false);BC.cam.aspect=w/h;BC.cam.updateProjectionMatrix();
-}
-function bcBuild(){
-  bcInit();BC.gen++;BC.q=[];BC.busy=false;BC.N=GN;
-  while(BC.grp.children.length)BC.grp.remove(BC.grp.children[0]);
-  BC.cub=[];BC.grp.position.set(0,0,0);
-  const sc=cube,su=cubies;cube=BC.grp;cubies=BC.cub;   // dùng lại đúng hàm dựng của cube chính
-  try{if(GT==='pyra')buildPyra();else if(GT==='skewb')buildSkewb();else buildCube()}finally{cube=sc;cubies=su}
-  const cq=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,-.7,0,'YXZ'));
-  BC.cam.position.set(0,0,CAMD()).applyQuaternion(cq);BC.cam.up.set(0,1,0).applyQuaternion(cq);BC.cam.lookAt(0,0,0);
-  bcResize();
-}
-function bcParse(t){
-  const m=/^(\d*)([RLUDFB])(w?)([2']?)$/.exec(t);if(!m)return null;
-  const h=(BC.N-1)/2,[ax,side,dr]=DEF[m[2]],wide=!!m[3],d=m[1]?+m[1]:(wide?2:1);
-  return {ax,layers:wide?Array.from({length:d},(_,i)=>side*(h-i)):[side*(h-(d-1))],s:m[4]==="'"?-dr:dr,t:m[4]==='2'?2:1};
-}
-function bcPv(i,s,tip,dur){
-  const vec=(GT==='skewb'?SKW:PYR_U)[i],dirOf=c=>c.userData.dir.clone().applyQuaternion(c.quaternion);
-  const sel=GT==='skewb'?(c=>dirOf(c).dot(vec)>0):(c=>dirOf(c).dot(vec)>(tip?PY.t1:PY.t2));
-  BC.q.push({vec:vec.clone(),ang:s*2*Math.PI/3,sel,body:GT==='pyra'?pyBody(i,tip):null,dur});bcRun();
-}
-function bcRun(){
-  if(BC.busy||!BC.q.length)return;
-  const q=BC.q.shift(),g=BC.gen;BC.busy=true;let axV,ang,sel;
-  if(q.vec){axV=q.vec;ang=q.ang;sel=BC.cub.filter(q.sel)}
-  else{axV=AXV[q.ax];ang=q.s*q.t*Math.PI/2;sel=BC.cub.filter(c=>q.layers.some(l=>Math.abs(c.position[q.ax]-l)<.01))}
-  const piv=new THREE.Object3D();BC.grp.add(piv);if(q.body)piv.add(q.body);sel.forEach(c=>piv.attach(c));
-  const t0=performance.now();
-  (function step(t){
-    const k=q.dur?Math.min(1,(t-t0)/q.dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-    piv.quaternion.setFromAxisAngle(axV,ang*e);
-    if(k<1){requestAnimationFrame(step);return}
-    if(g!==BC.gen)return;
-    sel.forEach(c=>{BC.grp.attach(c);if(q.vec)c.position.set(0,0,0);else c.position.set(r2(c.position.x),r2(c.position.y),r2(c.position.z))});
-    BC.grp.remove(piv);BC.busy=false;bcRun();
-  })(performance.now());
-}
-function bcApply(t,dur){
-  if(GT==='pyra'||GT==='skewb'){const i=['U','R','L','B'].indexOf(t[0].toUpperCase());if(i>=0)bcPv(i,t.includes("'")?1:-1,t[0]!==t[0].toUpperCase(),dur);return}
-  const q=bcParse(t);if(!q)return;q.dur=dur;BC.q.push(q);bcRun();
-}
-function bcDur(){return bot.dur||150}
-function bcFeed(k){while(bot.k<k&&bot.k<bot.toks.length){if(BC)bcApply(bot.toks[bot.k],bcDur());bot.k++}}
-function botIdle(){
-  const p=$('botp');
-  if(GM!=='bot'||practice){p.style.display='none';return}
-  p.style.display='flex';$('bn').textContent='🤖 Bot '+BOTS[BD][0];$('bt').textContent='0.00';$('bbar').style.width='0%';
-  $('bmv').textContent='Nhấn “Xáo trộn” — bạn và bot nhận cùng 1 scramble';
-  const ok=bcSupported();$('bcv').style.display=ok?'':'none';if(ok)bcBuild();
-}
 function botPrep(T){
-  bot.k=0;
-  const toks=T.slice().reverse().map(inv1),[,lo,hi]=BOTS[BD],TT=(lo+Math.random()*(hi-lo))*1000,n=toks.length||1;
-  const lead=TT*.08,body=TT*.88,w=toks.map(()=>.55+Math.random()*.9),sw=w.reduce((x,y)=>x+y,0);let c=lead;
-  bot.cum=w.map(x=>(c+=x/sw*body));bot.dur=Math.max(40,Math.min(450,body/n*.55));
-  bot.toks=toks;bot.tot=TT;bot.on=false;bot.done=false;bot.ready=true;
+  const toks=T.slice().reverse().map(inv1),dt=BOTS[BD][1];let c=0;
+  bot.cum=toks.map(()=>{c+=dt*(.7+Math.random()*.6);return c});
+  bot.toks=toks;bot.tot=c+dt*2;bot.on=false;bot.done=false;bot.ready=true;
   $('botp').style.display='flex';$('bn').textContent='🤖 Bot '+BOTS[BD][0];$('bt').textContent='0.00';$('bbar').style.width='0%';$('bmv').textContent='Bot đang quan sát cube...';
-  if(bcSupported()){$('bcv').style.display='';bcBuild();T.forEach(t=>bcApply(t,0))}else $('bcv').style.display='none';
 }
 function startBot(){if(GM!=='bot'||!bot.ready)return;bot.on=true;bot.t0=performance.now();bot.ready=false}
 function botTick(now){
   if(!bot.on)return;
   const e=now-bot.t0;
-  if(e>=bot.tot){bcFeed(bot.toks.length);bot.on=false;bot.done=true;$('bt').textContent=fmt(bot.tot);$('bbar').style.width='100%';$('bmv').textContent='Bot đã giải xong!';
+  if(e>=bot.tot){bot.on=false;bot.done=true;$('bt').textContent=fmt(bot.tot);$('bbar').style.width='100%';$('bmv').textContent='Bot đã giải xong!';
     if(st==='solve')setState('solve','🤖 Bot thắng! Bạn vẫn có thể giải tiếp...');return}
   let k=0;while(k<bot.cum.length&&bot.cum[k]<=e)k++;
-  bcFeed(k);
   $('bt').textContent=fmt(e);$('bbar').style.width=(100*e/bot.tot)+'%';
   $('bmv').textContent=k<bot.toks.length?'Đang làm: '+bot.toks[k]+'  ('+k+'/'+bot.toks.length+')':'Bot đang kiểm tra lại...';
 }
@@ -467,7 +316,7 @@ function botResult(){
   else{const e=performance.now()-bot.t0,p=Math.min(99,Math.round(100*e/bot.tot));bot.on=false;
     setState('done','🏆 Bạn thắng! '+fmt(finalMs)+' — bot mới được '+p+'%');$('bbar').style.width=p+'%'}
 }
-BOTS.forEach(([n,,,hh],i)=>{const b=document.createElement('button');b.innerHTML=n+'<br><small style="color:var(--mut)">'+hh+'</small>';if(i===BD)b.classList.add('on');
+BOTS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;if(i===BD)b.classList.add('on');
   b.onclick=()=>{BD=i;[...$('mDiff').children].forEach((x,j)=>x.classList.toggle('on',j===i))};$('mDiff').appendChild(b)});
 $('mSolo').onclick=()=>{GM='solo';$('modep').style.display='none';enter(false)};
 $('mBot').onclick=()=>{GM='bot';$('modep').style.display='none';enter(false)};
@@ -478,9 +327,11 @@ $('bBack').onclick=()=>{queue=[];$('game').style.display='none';$('lobby').style
 
 /* ---- Timer mode (cube thật) ---- */
 let tSolves=[];try{tSolves=JSON.parse(localStorage.getItem('rubikT')||'[]')}catch(e){}
-let sess={list:[{id:1,name:'Mục 1'}],cur:1},sDel=0;
-try{const q=JSON.parse(localStorage.getItem('rubikSess')||'null');if(q&&q.list&&q.list.length&&q.list.some(x=>x.id===q.cur))sess=q}catch(e){}
-function sSave(){try{localStorage.setItem('rubikSess',JSON.stringify(sess))}catch(e){}}
+let SES=[{id:'s0',name:'Phiên 1'}],curSes='s0',lastSolve=null;
+try{const a=JSON.parse(localStorage.getItem('rubikSes')||'null');if(a&&a.length)SES=a;curSes=localStorage.getItem('rubikSesCur')||SES[0].id;if(!SES.some(x=>x.id===curSes))curSes=SES[0].id}catch(e){}
+if(tSolves.some(x=>!x.ses)){tSolves.forEach(x=>{if(!x.ses)x.ses='s0'});tSave()}
+function sesSave(){try{localStorage.setItem('rubikSes',JSON.stringify(SES));localStorage.setItem('rubikSesCur',curSes)}catch(e){}}
+const inSes=x=>(x.n||3)===tN&&x.ses===curSes;
 let ts='idle',tHold=false,tHoldAt=0,tIns=false,tInsEnd=0,tStartT=0,tSeq=[],stick=[],tN=3;
 const NCOL={'0,1,0':'#ffffff','0,-1,0':'#ffd500','0,0,1':'#1e9e3a','0,0,-1':'#1f5fd6','1,0,0':'#d62d20','-1,0,0':'#ff7a00'};
 function stickInit(){stick=[];const M=tN-1,vs=[];for(let i=-M;i<=M;i+=2)vs.push(i);for(const x of vs)for(const y of vs)for(const z of vs){const p=[x,y,z];for(let a=0;a<3;a++)for(const d of [1,-1])if(p[a]===d*M){const n=[0,0,0];n[a]=d;stick.push({p:p.slice(),n,c:NCOL[n.join()]})}}}
@@ -508,22 +359,40 @@ function newScr(){const N=tN,pool=(N===2?['R','U','F']:['R','L','U','D','F','B']
     if(n>1&&axOf[tSeq[n-1][0]]===axOf[m]&&axOf[tSeq[n-2][0]]===axOf[m])continue;
     tSeq.push(mm+['',"'",'2'][Math.floor(Math.random()*3)])}
   stickInit();tSeq.forEach(applyMove);$('tScr').textContent=tSeq.join(' ');drawNet()}
-const TS=()=>tSolves.filter(s=>(s.n||3)===tN&&(s.g||1)===sess.cur);const T=()=>TS().map(s=>s.t);
+const T=()=>tSolves.filter(inSes).map(x=>x.t);
 function aoAt(a,i,n){if(i+1<n)return null;const w=a.slice(i-n+1,i+1).sort((x,y)=>x-y);let sum=0;for(let k=1;k<n-1;k++)sum+=w[k];return sum/(n-2)}
 function updLobby(){const a=T(),v=aoAt(a,a.length-1,5);$('lAo5').textContent='AO5 '+(v==null?'--':fmt(v))}
-function tRender(){const a=T(),L=a.length,f=v=>v==null?'—':fmt(v);
+function drawSpark(a){
+  const c=$('spark'),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+  const d=a.slice(-15);
+  if(d.length<2){g.fillStyle='rgba(255,255,255,.4)';g.font='13px system-ui';g.textAlign='center';g.fillText('Cần ít nhất 2 lần giải',W/2,H/2);return}
+  const mn=Math.min(...d),mx=Math.max(...d),pad=12,rg=(mx-mn)||1,X=i=>pad+i*(W-2*pad)/(d.length-1),Y=v=>pad+(1-(v-mn)/rg)*(H-2*pad-4);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(232,192,103,.38)');gr.addColorStop(1,'rgba(232,192,103,0)');
+  g.beginPath();d.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.lineTo(X(d.length-1),H);g.lineTo(X(0),H);g.closePath();g.fillStyle=gr;g.fill();
+  g.beginPath();d.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.strokeStyle='#e8c067';g.lineWidth=2;g.lineJoin='round';g.stroke();
+  d.forEach((v,i)=>{g.beginPath();g.arc(X(i),Y(v),i===d.length-1?4.5:2.5,0,7);g.fillStyle=v===mn?'#22c55e':'#e8c067';g.fill()});
+}
+function renderSes(){
+  const box=$('tSes');box.innerHTML='';
+  SES.forEach(x=>{const n=tSolves.filter(y=>(y.n||3)===tN&&y.ses===x.id).length,b=document.createElement('button'),sm=document.createElement('small');
+    b.className='chip'+(x.id===curSes?' on':'');b.append(x.name+' ');sm.textContent=n;b.appendChild(sm);
+    b.onclick=()=>{curSes=x.id;sesSave();tRender()};box.appendChild(b)});
+  $('tSesDel').style.display=SES.length>1?'':'none';
+}
+function tRender(){
+  const E=[];tSolves.forEach((x,i)=>{if(inSes(x))E.push({t:x.t,i})});
+  const a=E.map(e=>e.t),L=a.length,f=v=>v==null?'—':fmt(v),pb=L?Math.min(...a):null;
   const pbAo=n=>{let b=null;for(let i=0;i<L;i++){const v=aoAt(a,i,n);if(v!=null&&(b==null||v<b))b=v}return b};
-  const vals=[['pb',L?Math.min(...a):null],['worst',L?Math.max(...a):null],['avg',L?a.reduce((x,y)=>x+y,0)/L:null],['ao5',aoAt(a,L-1,5)],['ao12',aoAt(a,L-1,12)],['ao5pb',pbAo(5)],['ao12pb',pbAo(12)]];
+  const vals=[['pb',pb],['worst',L?Math.max(...a):null],['avg',L?a.reduce((x,y)=>x+y,0)/L:null],['ao5',aoAt(a,L-1,5)],['ao12',aoAt(a,L-1,12)],['ao5pb',pbAo(5)],['ao12pb',pbAo(12)]];
   $('tStats').innerHTML=vals.map(([k,v])=>'<div class="sc"><span>'+k+'</span><b>'+f(v)+'</b></div>').join('');
-  $('tList').innerHTML=L?TS().map((o,i)=>'<div class="sr"><span>#'+(i+1)+'</span><b>'+fmt(o.t)+'</b><button class="xd" data-i="'+tSolves.indexOf(o)+'" aria-label="Xoá lần giải này" title="Xoá lần giải này">✕</button></div>').reverse().join(''):'Chưa có lần giải nào';
-  sRender();
-  updLobby()}
-function sRender(){$('tSess').innerHTML=sess.list.map(x=>'<span class="ch'+(x.id===sess.cur?' on':'')+'"><button data-s="'+x.id+'">'+x.name+'</button>'+(x.id===sess.cur&&sess.list.length>1?'<button class="cx" data-del="'+x.id+'" aria-label="Xoá mục này" title="Xoá mục này">'+(sDel===x.id?'Xoá?':'✕')+'</button>':'')+'</span>').join('')}
+  $('tList').innerHTML=L?E.map((e,k)=>'<div class="sr'+(e.t===pb?' pb':'')+'"><span class="ix">'+(k+1)+'</span><b>'+fmt(e.t)+(e.t===pb?'<i>★ PB</i>':'')+'</b><button class="dx" data-i="'+e.i+'" aria-label="Xoá lần này">✕</button></div>').reverse().join(''):'<div class="empty">🧊<br>Chưa có lần giải nào<br><small>Giữ phím cách để bắt đầu</small></div>';
+  renderSes();drawSpark(a);updLobby();
+}
 function tSave(){try{localStorage.setItem('rubikT',JSON.stringify(tSolves))}catch(e){}}
 function tDown(e){
   if(e&&e.target&&e.target.closest&&e.target.closest('button'))return;
   if(ts==='run'){tStop();return}
-  if(tHold)return;tHold=true;tHoldAt=performance.now();
+  if(tHold)return;tHold=true;tHoldAt=performance.now();$('tUndo').style.display='none';
 }
 function tUp(){
   if(!tHold)return;tHold=false;
@@ -531,9 +400,9 @@ function tUp(){
   if(ts==='idle'&&tIns){ts='inspect';tInsEnd=now+15000}else{ts='run';tStartT=now}
 }
 function tStop(){
-  const t=performance.now()-tStartT;ts='idle';tHold=false;const prevT=T(),isPB=prevT.length>0&&t<Math.min(...prevT);
-  tSolves.push({t,s:tSeq.join(' '),n:tN,g:sess.cur});tSolves=tSolves.slice(-500);tSave();
-  $('tTime').textContent=fmt(t);newScr();tRender();if(isPB)confetti();
+  const t=performance.now()-tStartT;ts='idle';tHold=false;const pv0=T(),isPB=pv0.length>0&&t<Math.min(...pv0);
+  lastSolve={t,s:tSeq.join(' '),n:tN,ses:curSes};tSolves.push(lastSolve);tSolves=tSolves.slice(-500);tSave();
+  $('tTime').textContent=fmt(t);newScr();tRender();$('tUndo').style.display='';if(isPB)confetti(innerWidth/2,innerHeight*.38);
 }
 function tTick(){
   requestAnimationFrame(tTick);
@@ -542,7 +411,7 @@ function tTick(){
   if(ts==='run'){el.textContent=fmt(now-tStartT);$('tHint').textContent='Chạm hoặc nhấn phím bất kỳ để dừng'}
   else if(ts==='inspect'){el.textContent=Math.max(0,Math.ceil((tInsEnd-now)/1000));$('tHint').textContent='Quan sát: giữ ≥250ms rồi thả để bắt đầu giải'}
   else $('tHint').textContent=tIns?'Giữ ≥250ms rồi thả để bắt đầu quan sát':'Giữ ≥250ms rồi thả để bắt đầu';
-  el.className=tHold?(now-tHoldAt>=250?'ready':'hold'):(ts==='inspect'?'ins':'');
+  el.className=tHold?(now-tHoldAt>=250?'ready':'hold'):(ts==='inspect'?'ins':(ts==='run'?'run':''));
 }
 function enterT(){$('lobby').style.display='none';$('tview').style.display='flex';ts='idle';tHold=false;$('tTime').textContent='0.00';newScr();tRender()}
 $('tBack').onclick=()=>{ts='idle';tHold=false;$('tview').style.display='none';$('lobby').style.display='flex';updLobby()};
@@ -550,23 +419,24 @@ $('tIns').onclick=()=>{tIns=!tIns;$('tIns').textContent='Inspection: '+(tIns?'ON
 $('tNew').onclick=newScr;
 $('tSize').onchange=e=>{tN=+e.target.value;ts='idle';tHold=false;$('tTime').textContent='0.00';newScr();tRender()};
 $('tReset').onclick=function(){
-  if(this.dataset.c){tSolves=tSolves.filter(s=>!((s.n||3)===tN&&(s.g||1)===sess.cur));tSave();tRender();this.textContent='Reset All';delete this.dataset.c}
+  if(this.dataset.c){tSolves=tSolves.filter(x=>!inSes(x));tSave();tRender();this.textContent='Reset All';delete this.dataset.c}
   else{this.dataset.c=1;this.textContent='Nhấn lại để xoá';setTimeout(()=>{this.textContent='Reset All';delete this.dataset.c},3000)}
 };
-$('tAdd').onclick=()=>{const id=Math.max(...sess.list.map(x=>x.id))+1;sess.list.push({id,name:'Mục '+id});sess.cur=id;sDel=0;sSave();tRender()};
-$('tList').onclick=e=>{const b=e.target.closest('.xd');if(!b)return;const i=+b.dataset.i;if(i>=0&&i<tSolves.length){tSolves.splice(i,1);tSave();tRender()}};
-$('tSess').onclick=e=>{
-  const d=e.target.closest('[data-del]');
-  if(d){const id=+d.dataset.del;
-    if(sDel===id){tSolves=tSolves.filter(s=>(s.g||1)!==id);sess.list=sess.list.filter(x=>x.id!==id);sess.cur=sess.list[0].id;sDel=0;tSave();sSave();tRender()}
-    else{sDel=id;sRender();setTimeout(()=>{if(sDel===id){sDel=0;sRender()}},3000)}
-    return}
-  const c=e.target.closest('[data-s]');
-  if(c){sess.cur=+c.dataset.s;sDel=0;sSave();tRender()}
+$('tList').onclick=e=>{const b=e.target.closest('.dx');if(!b)return;tSolves.splice(+b.dataset.i,1);tSave();tRender()};
+$('tUndo').onclick=()=>{const i=tSolves.indexOf(lastSolve);if(i>=0){tSolves.splice(i,1);tSave();tRender()}$('tUndo').style.display='none';$('tTime').textContent='0.00'};
+$('tPlus').onclick=()=>{const b=$('tNewSes');b.style.display=b.style.display==='none'?'flex':'none';if(b.style.display==='flex')$('tSesName').focus()};
+function makeSes(){const nm=$('tSesName').value.trim().slice(0,20)||('Phiên '+(SES.length+1)),id='s'+Date.now();
+  SES.push({id,name:nm});curSes=id;$('tSesName').value='';$('tNewSes').style.display='none';sesSave();tRender()}
+$('tSesOk').onclick=makeSes;
+$('tSesName').addEventListener('keydown',e=>{if(e.key==='Enter')makeSes()});
+$('tSesDel').onclick=function(){
+  if(SES.length<2)return;
+  if(this.dataset.c){tSolves=tSolves.filter(x=>x.ses!==curSes);SES=SES.filter(x=>x.id!==curSes);curSes=SES[0].id;sesSave();tSave();tRender();delete this.dataset.c;this.textContent='🗑 Xoá mục này'}
+  else{this.dataset.c=1;this.textContent='Nhấn lại để xoá mục và toàn bộ solve';setTimeout(()=>{this.textContent='🗑 Xoá mục này';delete this.dataset.c},3000)}
 };
 $('tpanel').addEventListener('pointerdown',tDown);
 addEventListener('pointerup',tUp);
-addEventListener('keydown',e=>{if($('tview').style.display!=='flex')return;
+addEventListener('keydown',e=>{if($('tview').style.display!=='flex'||(e.target&&e.target.tagName==='INPUT'))return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)tDown()}else if(ts==='run'&&!e.repeat)tStop()});
 addEventListener('keyup',e=>{if($('tview').style.display==='flex'&&e.code==='Space')tUp()});
 /* ---- Cài đặt: mạng & pin ---- */
@@ -698,7 +568,7 @@ let pTab='F2L';
 function showLib(k){
   pTab=k;document.querySelectorAll('#pTabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const gr=$('pGrid');gr.innerHTML='';
-  LIB[k].forEach((c,i)=>{const d=document.createElement('div');d.className='cs';
+  LIB[k].forEach((c,i)=>{const d=document.createElement('div');d.className='cs';d.style.setProperty('--i',Math.min(i,24));
     const cv=document.createElement('canvas');cv.width=cv.height=240;drawCase(cv,k,c[2],k==='PLL'?c[3]:null);
     const b=document.createElement('b');b.textContent=c[0];d.append(cv,b);d.onclick=()=>openCase(k,i);gr.appendChild(d)});
 }
@@ -760,5 +630,133 @@ $('cdx').onclick=closeDemo;
 $('cdcp2').onclick=()=>{const t=$('cds').textContent,m='Hãy tự chọn và copy';try{navigator.clipboard.writeText(t).then(()=>$('cdcp2').textContent='Đã chép',()=>$('cdcp2').textContent=m)}catch(e){$('cdcp2').textContent=m}};
 $('cd').addEventListener('pointerdown',e=>{if(e.target===$('cd'))closeDemo()});
 $('cdcp').onclick=()=>{const t=$('cda').textContent,m='Hãy tự chọn và copy';try{navigator.clipboard.writeText(t).then(()=>$('cdcp').textContent='Đã chép',()=>$('cdcp').textContent=m)}catch(e){$('cdcp').textContent=m}};
+/* ---- PLL Time Attack (cube thật) ---- */
+const PT={sel:0,ord:[],mode:0,round:{},log:[],run:false,hold:false,hAt:0,t0:0};
+const PT_ORD=['A → Z','Ngẫu nhiên','Chậm nhất trước','Chưa làm trước'];
+try{PT.log=JSON.parse(localStorage.getItem('rubikPllLog')||'[]')}catch(e){}
+function ptSort(){
+  const nm=LIB.PLL.map(c=>c[0]),ix=nm.map((_,i)=>i),av=n=>{const a=PT.log.filter(x=>x.n===n).map(x=>x.t);return a.length?a.reduce((x,y)=>x+y,0)/a.length:-1};
+  if(PT.mode===1){for(let i=ix.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}}
+  else if(PT.mode===2)ix.sort((a,b)=>av(nm[b])-av(nm[a])||a-b);
+  else if(PT.mode===3)ix.sort((a,b)=>((PT.round[nm[a]]!=null)-(PT.round[nm[b]]!=null))||a-b);
+  PT.ord=ix;
+}
+function ptStats(){
+  const l=PT.log.map(x=>x.t);
+  $('ptDone').textContent=Object.keys(PT.round).length;
+  $('ptBest').textContent=l.length?fmt(Math.min(...l)):'–';
+  $('ptAo5').textContent=l.length>=5?fmt(aoAt(l,l.length-1,5)):'–';
+}
+function ptSel(){const c=LIB.PLL[PT.ord[PT.sel]];$('ptSetup').textContent='Case '+c[0]+' · setup: '+((c[4]?c[4]+' ':'')+invAlg(c[1]))}
+function ptRender(){
+  const g=$('ptGrid');g.innerHTML='';
+  PT.ord.forEach((ci,k)=>{
+    const c=LIB.PLL[ci],dv=document.createElement('div'),cv=document.createElement('canvas'),nm=document.createElement('b'),tm=document.createElement('small'),t=PT.round[c[0]];
+    dv.className='ptc'+(k===PT.sel?' sel':'')+(t!=null?' done':'');dv.style.setProperty('--i',Math.min(k,24));
+    cv.width=cv.height=200;drawTop(cv,c[2],false,c[3]);nm.textContent=c[0];tm.textContent=t!=null?fmt(t):'–';
+    dv.append(cv,nm,tm);dv.onclick=()=>{if(PT.run)return;PT.sel=k;ptRender();ptSel()};g.appendChild(dv);
+  });
+  ptStats();
+}
+function ptDown(e){
+  if(e&&e.target&&e.target.closest&&e.target.closest('button'))return;
+  if(PT.run){ptStop();return}
+  if(PT.hold)return;PT.hold=true;PT.hAt=performance.now();
+}
+function ptUp(){if(!PT.hold)return;PT.hold=false;if(performance.now()-PT.hAt<250)return;PT.run=true;PT.t0=performance.now()}
+function ptStop(){
+  const t=performance.now()-PT.t0,c=LIB.PLL[PT.ord[PT.sel]];PT.run=false;PT.hold=false;
+  PT.round[c[0]]=t;PT.log.push({n:c[0],t});PT.log=PT.log.slice(-300);
+  try{localStorage.setItem('rubikPllLog',JSON.stringify(PT.log))}catch(e){}
+  $('ptTime').textContent=fmt(t);
+  for(let k=1;k<=PT.ord.length;k++){const j=(PT.sel+k)%PT.ord.length;if(PT.round[LIB.PLL[PT.ord[j]][0]]==null){PT.sel=j;break}}
+  ptRender();ptSel();
+  if(Object.keys(PT.round).length===LIB.PLL.length){
+    const tot=Object.values(PT.round).reduce((a,b)=>a+b,0);
+    $('ptHint').dataset.msg='🎉 Hoàn thành '+LIB.PLL.length+'/'+LIB.PLL.length+'! Tổng '+fmt(tot);confetti(innerWidth/2,innerHeight*.3);
+  }
+}
+function ptTick(){
+  requestAnimationFrame(ptTick);
+  if($('ptv').style.display!=='flex')return;
+  const el=$('ptTime'),now=performance.now();
+  if(PT.run)el.textContent=fmt(now-PT.t0);
+  el.className=PT.hold?(now-PT.hAt>=250?'ready':'hold'):(PT.run?'run':'');
+  $('ptHint').textContent=PT.run?'Chạm hoặc nhấn phím bất kỳ để dừng':($('ptHint').dataset.msg||'Giữ ≥250ms rồi thả để bắt đầu, làm công thức PLL trên cube thật');
+}
+function ptTimes(){
+  const L=$('ptML');L.innerHTML='';
+  const ent=LIB.PLL.map(c=>[c[0],PT.round[c[0]]]).filter(x=>x[1]!=null);
+  if(!ent.length)L.innerHTML='<div class="empty">Chưa có thời gian nào<br><small>Giữ phím cách để bắt đầu</small></div>';
+  else{ent.forEach(([n,t])=>{const r=document.createElement('div');r.className='sr';r.innerHTML='<b></b><span></span>';r.firstChild.textContent=n;r.lastChild.textContent=fmt(t);L.appendChild(r)});
+    const tot=ent.reduce((a,x)=>a+x[1],0),r=document.createElement('div');r.className='atsum';r.style.marginTop='10px';
+    r.innerHTML='<b></b><span></span>';r.firstChild.textContent='Tổng: '+fmt(tot);r.lastChild.textContent='TB: '+fmt(tot/ent.length)+'/case';L.appendChild(r)}
+  $('ptM').style.display='flex';
+}
+function ptNewRound(){PT.round={};PT.sel=0;ptSort();$('ptTime').textContent='0.00';$('ptHint').dataset.msg='';ptRender();ptSel()}
+$('mdPll').onclick=()=>{$('modes').style.display='none';$('ptv').style.display='flex';ptNewRound()};
+$('ptBack').onclick=()=>{PT.run=false;PT.hold=false;$('ptv').style.display='none';$('modes').style.display='flex'};
+$('ptTimes').onclick=ptTimes;
+$('ptOrder').onclick=()=>{PT.mode=(PT.mode+1)%4;$('ptOrdT').textContent=PT_ORD[PT.mode];PT.sel=0;ptSort();ptRender();ptSel()};
+$('ptMx').onclick=()=>$('ptM').style.display='none';
+$('ptMr').onclick=()=>{$('ptM').style.display='none';ptNewRound()};
+$('ptM').addEventListener('pointerdown',e=>{if(e.target===$('ptM'))$('ptM').style.display='none'});
+$('ptpanel').addEventListener('pointerdown',ptDown);
+addEventListener('pointerup',ptUp);
+addEventListener('keydown',e=>{if($('ptv').style.display!=='flex')return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)ptDown()}else if(PT.run&&!e.repeat)ptStop()});
+addEventListener('keyup',e=>{if($('ptv').style.display==='flex'&&e.code==='Space')ptUp()});
+$('navMode').onclick=()=>{$('lobby').style.display='none';$('modes').style.display='flex'};
+$('mdBack').onclick=()=>{$('modes').style.display='none';$('lobby').style.display='flex'};
+ptTick();
+/* ---- hiệu ứng nền & pháo giấy ---- */
+const fx=$('fx'),fg=fx.getContext('2d'),fxc=$('fxc'),fgc=fxc.getContext('2d'),FXC=['#d7263d','#ff7a1a','#ffd21f','#16a34a','#2563eb','#f4f6fa'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let fxP=[],fxC=[],fxW=0,fxH=0;
+function fxSize(){fxW=fx.width=fxc.width=innerWidth;fxH=fx.height=fxc.height=innerHeight}
+function fxInit(){fxP=Array.from({length:RM?0:28},()=>({x:Math.random()*fxW,y:Math.random()*fxH,s:8+Math.random()*18,v:.15+Math.random()*.4,r:Math.random()*6,w:(Math.random()-.5)*.012,dx:(Math.random()-.5)*.25,c:FXC[Math.floor(Math.random()*6)],a:.07+Math.random()*.13}))}
+function confetti(x,y){if(RM)return;for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*8;fxC.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,s:6+Math.random()*7,r:Math.random()*6,w:(Math.random()-.5)*.4,c:FXC[Math.floor(Math.random()*6)],l:1})}}
+function fxLoop(){
+  requestAnimationFrame(fxLoop);
+  if(document.hidden)return;
+  fg.clearRect(0,0,fxW,fxH);
+  if($('game').style.display!=='flex')fxP.forEach(p=>{
+    p.y-=p.v;p.x+=p.dx;p.r+=p.w;if(p.y<-40){p.y=fxH+40;p.x=Math.random()*fxW}
+    fg.save();fg.translate(p.x,p.y);fg.rotate(p.r);fg.globalAlpha=p.a;fg.fillStyle=p.c;
+    fg.beginPath();if(fg.roundRect)fg.roundRect(-p.s/2,-p.s/2,p.s,p.s,p.s*.22);else fg.rect(-p.s/2,-p.s/2,p.s,p.s);fg.fill();fg.restore()});
+  if(fxC.length||fxc._d){fgc.clearRect(0,0,fxW,fxH);fxc._d=fxC.length>0;
+    fxC=fxC.filter(p=>p.l>0&&p.y<fxH+40);
+    fxC.forEach(p=>{p.vy+=.24;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.w;p.l-=.01;
+      fgc.save();fgc.translate(p.x,p.y);fgc.rotate(p.r);fgc.globalAlpha=Math.max(0,Math.min(1,p.l*1.4));fgc.fillStyle=p.c;fgc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fgc.restore()})}
+}
+addEventListener('resize',fxSize);
+fxSize();fxInit();fxLoop();
+/* ---- Mở đầu: cube lấp lánh (chặn thao tác trong lúc chạy) ---- */
+(function(){
+  const ov=$('intro');if(!ov)return;
+  const blk=e=>{e.preventDefault();e.stopPropagation()};
+  addEventListener('keydown',blk,true);addEventListener('keyup',blk,true);
+  let done=false;
+  const end=()=>{if(done)return;done=true;removeEventListener('keydown',blk,true);removeEventListener('keyup',blk,true);ov.remove()};
+  if(RM){setTimeout(end,500);return}
+  const cols=['#16a34a','#2563eb','#d7263d','#ff7a1a','#ffd21f','#f4f6fa'],tr=['translateZ(75px)','rotateY(180deg) translateZ(75px)','rotateY(90deg) translateZ(75px)','rotateY(-90deg) translateZ(75px)','rotateX(90deg) translateZ(75px)','rotateX(-90deg) translateZ(75px)'];
+  const cu=$('icube');
+  cols.forEach((c,k)=>{const f=document.createElement('div');f.className='ifc';f.style.transform=tr[k];f.style.setProperty('--c',c);for(let i=0;i<9;i++)f.appendChild(document.createElement('i'));cu.appendChild(f)});
+  const cv=$('introfx'),g=cv.getContext('2d');let W=cv.width=innerWidth,H=cv.height=innerHeight;const P=[],t0=performance.now();
+  const star=(x,y,r,al,col)=>{g.save();g.translate(x,y);g.globalAlpha=al;g.fillStyle=col;g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(r*.12,-r*.12,r,0);g.quadraticCurveTo(r*.12,r*.12,0,r);g.quadraticCurveTo(-r*.12,r*.12,-r,0);g.quadraticCurveTo(-r*.12,-r*.12,0,-r);g.fill();g.restore()};
+  const spawn=n=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,d=70+Math.random()*Math.min(W,H)*.34;P.push({x:W/2+Math.cos(a)*d,y:H/2+Math.sin(a)*d*.8,r:4+Math.random()*11,l:0,ml:.7+Math.random()*.9,c:Math.random()<.35?'#ffe08a':'#ffffff'})}};
+  let b1=false,b2=false;
+  (function loop(){
+    if(done)return;requestAnimationFrame(loop);
+    const t=(performance.now()-t0)/1000;g.clearRect(0,0,W,H);
+    if(t<2.9)spawn(t>.5?2:1);
+    if(!b1&&t>1.5){b1=true;spawn(45)}
+    if(!b2&&t>2.0){b2=true;spawn(35)}
+    g.globalCompositeOperation='lighter';
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.l+=1/60;if(p.l>=p.ml){P.splice(i,1);continue}
+      const k=p.l/p.ml,al=Math.sin(k*Math.PI);star(p.x,p.y,p.r*(.6+.6*al),al,p.c)}
+    g.globalCompositeOperation='source-over';
+  })();
+  setTimeout(end,3700);
+})();
 updLobby();tTick();
 resize();tick();
