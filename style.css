@@ -104,80 +104,99 @@ button.on{border-color:var(--ac);color:var(--ac)}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8c067,#f3d27a)}
 #bmv{font-size:13px;color:var(--mut);min-height:18px}
 
-.pk .ic{width:76px;height:76px;display:flex;align-items:center;justify-content:center}
-.pk .ic svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));transition:transform .25s}
-.pk:hover .ic svg{transform:translateY(-4px) rotate(-5deg) scale(1.1)}
+.hb{display:flex;gap:6px}
+#tPlus{font-size:18px;line-height:1;padding:8px 14px;min-width:0}
+#tNewSes{gap:6px;margin-bottom:8px}
+#tNewSes input{flex:1;min-width:0;font:inherit;color:var(--fg);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px}
+#tSes{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+#tview .chip{white-space:nowrap;padding:6px 12px;min-width:0;border-radius:999px;font-size:13px}
+.chip small{opacity:.7;margin-left:2px}
+#tview .chip.on{border-color:#e8c067;color:#e8c067;background:rgba(232,192,103,.14)}
+#tview #tSesDel{font-size:12px;padding:5px 10px;margin-bottom:8px}
+#tview #tUndo{font-size:13px;padding:6px 12px}
+.sr{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sr:hover{background:rgba(255,255,255,.05)}
+.sr .ix{width:28px;color:var(--mut);font-size:12px}
+.sr b{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px}
+.sr b i{font-style:normal;font-size:11px;color:#e8c067;margin-left:8px}
+.sr.pb b{color:#f3d27a}
+#tview .dx{padding:2px 8px;min-width:0;font-size:12px;border-radius:50%;opacity:.5}
+.sr:hover .dx{opacity:1}
+#tview .dx:hover{border-color:#ef4444;color:#ef4444}
+.empty{text-align:center;padding:30px 0;color:var(--mut);line-height:1.8;font-size:15px}
 
-.ph>div{display:flex;gap:6px;align-items:center}
-#tAdd{font-size:20px;font-weight:700;line-height:1;padding:8px 14px}
-#tSess{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-#tSess .ch{display:inline-flex;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden}
-#tSess .ch.on{border-color:var(--ac)}
-#tview #tSess button{border:0;border-radius:0;padding:6px 10px;font-size:13px;min-width:0;background:rgba(0,0,0,.38)}
-#tview #tSess .ch.on button:first-child{color:var(--ac);font-weight:600}
-#tview #tSess .cx{color:var(--mut);border-left:1px solid rgba(255,255,255,.12)}
-#tview #tSess .cx:hover{color:#ef4444}
-.sr{align-items:center;gap:10px}
-.sr b{margin-left:auto}
-#tview .xd{border:0;background:none;padding:2px 8px;min-width:0;color:var(--mut);backdrop-filter:none;-webkit-backdrop-filter:none}
-#tview .xd:hover:not(:disabled){color:#ef4444}
-
-#arena{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-start;width:100%}
-#bcv{width:100%;height:min(80vw,400px);border-radius:12px;background:radial-gradient(circle at 50% 38%,#232b4a 0%,#0d1019 72%);overflow:hidden;margin:4px 0}
-#bcv canvas{display:block;width:100%;height:100%}
-button:disabled{opacity:.45;cursor:not-allowed}
-@media(min-width:760px){#cv,#botp{width:min(46vw,480px)}#cv{height:min(40vw,400px)}#bcv{height:min(40vw,400px)}}
-
-/* ===== Hiệu ứng ===== */
-@keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes popIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+/* hiệu ứng */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#fxc{position:fixed;inset:0;width:100%;height:100%;z-index:120;pointer-events:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes shine{to{background-position:200% 0}}
-@keyframes orb1{from{transform:translate(0,0) scale(1)}to{transform:translate(18vmax,14vmax) scale(1.2)}}
-@keyframes orb2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-16vmax,-12vmax) scale(.9)}}
-@keyframes pulseT{0%,100%{text-shadow:0 0 18px rgba(245,158,11,.25)}50%{text-shadow:0 0 38px rgba(245,158,11,.7)}}
-@keyframes popT{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-@keyframes glowp{0%,100%{box-shadow:0 0 0 rgba(232,192,103,0)}50%{box-shadow:0 0 18px rgba(232,192,103,.45)}}
-@keyframes slideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
-@keyframes barShine{to{background-position:-200% 0}}
-body::before,body::after{content:"";position:fixed;z-index:-2;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);pointer-events:none}
-body::before{top:-28vmax;left:-22vmax;background:radial-gradient(circle,#3b4cca,transparent 65%);opacity:.3;animation:orb1 22s ease-in-out infinite alternate}
-body::after{bottom:-32vmax;right:-22vmax;background:radial-gradient(circle,#e8c067,transparent 65%);opacity:.16;animation:orb2 27s ease-in-out infinite alternate}
-#lobby,#tview,#pview,#pick,#modep,#game{animation:viewIn .45s cubic-bezier(.2,.8,.2,1)}
-#gs,#cd,#sp{animation:fadeIn .25s ease}
-.gbox{animation:popIn .32s cubic-bezier(.2,.8,.2,1)}
-#lobby h1{background:linear-gradient(90deg,#f4f6fa,#e8c067,#f4f6fa,#e8c067);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:shine 5s linear infinite;filter:drop-shadow(0 0 18px rgba(232,192,103,.25))}
-.card{position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
-.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s}
-.card:hover{transform:translateY(-6px) scale(1.03);border-color:rgba(232,192,103,.5)}
-.card:hover::before{transform:translateX(120%)}
-.card:active{transform:scale(.97)}
-#lobby .card{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
-#lobby .card:nth-child(1){animation-delay:.08s}#lobby .card:nth-child(2){animation-delay:.18s}#lobby .card:nth-child(3){animation-delay:.28s}
-#lobby .card .ic{display:inline-block;animation:bob 3.4s ease-in-out infinite}
-#lobby .card:nth-child(2) .ic{animation-delay:.5s}#lobby .card:nth-child(3) .ic{animation-delay:1s}
-#pickGrid .pk,#modep .card{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-#pickGrid .pk:nth-child(2){animation-delay:.04s}#pickGrid .pk:nth-child(3){animation-delay:.08s}#pickGrid .pk:nth-child(4){animation-delay:.12s}#pickGrid .pk:nth-child(5){animation-delay:.16s}#pickGrid .pk:nth-child(6){animation-delay:.2s}#pickGrid .pk:nth-child(7){animation-delay:.24s}#pickGrid .pk:nth-child(8){animation-delay:.28s}#pickGrid .pk:nth-child(9){animation-delay:.32s}
-#time.ins{animation:pulseT 1s ease-in-out infinite}
-#time.done{animation:popT .5s cubic-bezier(.2,.8,.2,1)}
-#tTime{transition:color .15s,text-shadow .25s}
-#tTime.ready{text-shadow:0 0 34px rgba(22,163,74,.65)}
-#tTime.hold{text-shadow:0 0 34px rgba(220,38,38,.55)}
-#tTime.ins{animation:pulseT 1s ease-in-out infinite}
-button.p{animation:glowp 2.4s ease-in-out infinite}
-.pn{transition:border-color .25s,box-shadow .25s}
-.pn:hover{border-color:rgba(232,192,103,.35);box-shadow:0 8px 32px rgba(0,0,0,.35),0 0 26px rgba(232,192,103,.12),inset 0 1px 0 rgba(255,255,255,.16)}
-.cs{transition:transform .2s,border-color .2s,box-shadow .2s}
-.cs:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(0,0,0,.4),0 0 18px rgba(232,192,103,.2)}
-.sr{transition:background .15s}
-.sr:hover{background:rgba(255,255,255,.06)}
-#tList .sr:first-child{animation:slideIn .4s cubic-bezier(.2,.8,.2,1)}
-#cv,#bcv{transition:box-shadow .3s}
-#cv:hover{box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 34px rgba(232,192,103,.18),inset 0 0 0 1px rgba(255,255,255,.04)}
-.bar i{transition:width .15s linear;background:linear-gradient(90deg,#e8c067,#f6dc93,#e8c067);background-size:200% 100%;animation:barShine 1.4s linear infinite}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-html{min-height:100%;background:#0a0c12}
-body{min-height:100vh}
+@keyframes pulse{0%,100%{text-shadow:0 0 16px rgba(232,192,103,.2)}50%{text-shadow:0 0 40px rgba(232,192,103,.65)}}
+@keyframes glowrow{0%,100%{box-shadow:inset 0 0 0 1px rgba(232,192,103,.2)}50%{box-shadow:inset 0 0 16px rgba(232,192,103,.35)}}
+.card,.pn,#botp{animation:fadeUp .55s backwards}
+.card:nth-child(2),.pn:nth-child(2){animation-delay:.1s}
+.card:nth-child(3),.pn:nth-child(3){animation-delay:.2s}
+.cs{animation:fadeUp .45s backwards;animation-delay:calc(var(--i,0)*28ms);transition:transform .2s,border-color .2s,box-shadow .2s}
+.cs:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.card{transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover{transform:translateY(-7px)}
+.card .ic{display:inline-block;animation:bob 3.2s ease-in-out infinite}
+.card:nth-child(2) .ic{animation-delay:.4s}.card:nth-child(3) .ic{animation-delay:.8s}
+#lobby h1{background:linear-gradient(90deg,#fff 15%,#e8c067 50%,#fff 85%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fadeUp .6s backwards,shine 5s linear infinite}
+#tTime.run{animation:pulse 1.6s ease-in-out infinite}
+#tTime.ready{text-shadow:0 0 30px rgba(34,197,94,.65)}
+#tTime.hold{text-shadow:0 0 30px rgba(220,38,38,.55)}
+.sc{transition:transform .2s,border-color .2s}
+.sc:hover{transform:translateY(-3px);border-color:#e8c067}
+.sr.pb{animation:glowrow 2.6s ease-in-out infinite}
+.sr{animation:fadeUp .3s backwards}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* thanh chế độ + PLL Attack */
+#nav{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:30;border-radius:18px;border:1.5px solid #e8c067;background:linear-gradient(160deg,rgba(40,46,72,.9),rgba(10,12,22,.96));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 24px rgba(232,192,103,.28),inset 0 1px 0 rgba(255,255,255,.18);animation:bob 3.4s ease-in-out infinite;transition:box-shadow .25s}
+#nav:hover{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 34px rgba(232,192,103,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+#nav button{background:none!important;border:0!important;color:#fff;padding:17px 26px;border-radius:inherit;display:flex;flex-direction:row;gap:12px;align-items:center;letter-spacing:2.5px;font-weight:800;font-size:14px;text-transform:uppercase;white-space:nowrap}
+#nav button:hover{color:#e8c067}
+#nav .nic{font-size:26px;letter-spacing:0;line-height:1}
+#modes{display:none;flex-direction:column;gap:16px;width:min(640px,100%);align-items:center}
+#mdGrid{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.atsum{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut)}
+.atsum b{font-size:20px;color:var(--fg)}
+
+/* PLL Time Attack */
+#ptv{display:none;flex-direction:column;gap:12px;width:min(560px,100%);align-items:stretch}
+.ptbar{display:flex;gap:8px;align-items:center}
+.ptt{flex:1;text-align:center;font-size:17px}
+#ptv .ptb{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 10px;min-width:62px;line-height:1.1}
+#ptv .ptb span{font-size:18px}
+#ptv .ptb small{font-size:11px}
+#ptpanel{text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
+#ptTime{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(54px,14vw,84px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#ptTime.hold{color:#dc2626;text-shadow:0 0 30px rgba(220,38,38,.55)}
+#ptTime.ready{color:#16a34a;text-shadow:0 0 30px rgba(34,197,94,.65)}
+#ptTime.run{animation:pulse 1.6s ease-in-out infinite}
+.ptst{display:flex;justify-content:space-around;align-items:center;width:100%;color:var(--mut);font-size:13px}
+.ptst b{display:block;font-size:20px;color:var(--fg)}
+.ptst span:first-child b{display:inline;font-size:26px}
+#ptSetup{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mut);word-break:break-word}
+#ptGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:360px){#ptGrid{grid-template-columns:repeat(3,1fr)}}
+.ptc{background:rgba(255,255,255,.05);border:1px solid var(--bd);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fadeUp .45s backwards;animation-delay:calc(var(--i,0)*28ms);transition:transform .2s,border-color .2s,box-shadow .2s}
+.ptc:hover{transform:translateY(-3px)}
+.ptc canvas{width:100%;max-width:92px}
+.ptc small{color:var(--mut)}
+.ptc.sel{border-color:#e8c067;box-shadow:0 0 16px rgba(232,192,103,.38)}
+.ptc.done small{color:#22c55e}
+#ptM{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(4px)}
+#ptML{max-height:50vh;overflow:auto}
+
+/* mở đầu */
+#intro{position:fixed;inset:0;z-index:300;background:radial-gradient(circle at 50% 45%,#1c2250 0%,#07080f 72%);display:flex;align-items:center;justify-content:center;cursor:wait;animation:introBg 3.7s forwards}
+#introfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#icw{perspective:760px;animation:introScale 3.5s cubic-bezier(.3,.7,.2,1) forwards;filter:drop-shadow(0 0 30px rgba(232,192,103,.6))}
+#icube{width:150px;height:150px;position:relative;transform-style:preserve-3d;animation:introSpin 3.5s linear forwards}
+.ifc{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;padding:5px;background:#0c0e14;border-radius:12px;backface-visibility:hidden}
+.ifc i{border-radius:7px;background-color:var(--c);background-image:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%,rgba(0,0,0,.22))}
+@keyframes introScale{0%{transform:scale(.12);opacity:0}22%{opacity:1}55%{transform:scale(1.5)}70%{transform:scale(1.42)}100%{transform:scale(.03);opacity:0}}
+@keyframes introSpin{from{transform:rotateX(-26deg) rotateY(-45deg)}to{transform:rotateX(-26deg) rotateY(495deg)}}
+@keyframes introBg{0%,72%{opacity:1}100%{opacity:0}}
